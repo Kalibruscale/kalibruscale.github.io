@@ -1,7 +1,9 @@
 """Exercise the published HTML and independently check default and preset results."""
 
 from math import exp, isclose, log, sqrt
+from pathlib import Path
 import sys
+import xml.etree.ElementTree as ET
 from playwright.sync_api import sync_playwright
 
 base = sys.argv[1] if len(sys.argv) > 1 else "http://localhost:8000/"
@@ -83,13 +85,25 @@ with sync_playwright() as pw:
     page.on("pageerror", lambda exc: errors.append(str(exc)))
     page.on("response", lambda r: errors.append(r.url) if r.status >= 400 else None)
     page.goto(base)
-    page.click('nav a[href="by-the-numbers/"]')
+    page.click('nav a[href="guides/"]')
     urls = page.locator("a.chapter").evaluate_all("links=>links.map(a=>a.href)")
     assert len(urls) == 6, urls
+    # Verify legacy /by-the-numbers/ redirects cleanly to /guides/
+    page.goto(base + "by-the-numbers/optimizers/")
+    page.wait_for_url("**/guides/optimizers/**")
+    # Verify XML sitemap and robots.txt
+    repo_root = Path(__file__).resolve().parents[1]
+    sm_root = ET.fromstring((repo_root / "sitemap.xml").read_text(encoding="utf-8"))
+    sm_locs = [el.text for el in sm_root.iter("{http://www.sitemaps.org/schemas/sitemap/0.9}loc")]
+    assert len(sm_locs) == 10, sm_locs
+    assert "https://openpretrain.ai/guides/" in sm_locs
+    assert "https://openpretrain.ai/sitemap/" in sm_locs
+    assert "Sitemap: https://openpretrain.ai/sitemap.xml" in (repo_root / "robots.txt").read_text(encoding="utf-8")
+
     for width in (1280, 820, 390, 320):
         seen = set()
         page.set_viewport_size({"width": width, "height": 850})
-        for url in [base + "manifesto/", base + "by-the-numbers/", *urls]:
+        for url in [base + "manifesto/", base + "guides/", base + "sitemap/", *urls]:
             page.goto(url)
             page.evaluate("document.fonts.ready")
             assert page.evaluate("document.documentElement.scrollWidth<=innerWidth"), (

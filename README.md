@@ -4,7 +4,7 @@
 
 A searchable 214-paper literature library, six interactive field guides, and calculators for language model training. GitHub Pages serves the static site from the root of `main`.
 
-Read [By the Numbers](https://openpretrain.ai/by-the-numbers/) (including [*How to Pretrain Your Dragon (LLM)*](https://openpretrain.ai/by-the-numbers/how-to-pretrain-your-dragon/)), [the manifesto](https://openpretrain.ai/manifesto/), the [verification notes](https://openpretrain.ai/by-the-numbers/#verification), and [public revisions](CHANGELOG.md).
+Read the [Interactive Guides](https://openpretrain.ai/guides/) (including [*How to Pretrain Your Dragon (LLM)*](https://openpretrain.ai/guides/how-to-pretrain-your-dragon/)), [the manifesto](https://openpretrain.ai/manifesto/), the [verification notes](https://openpretrain.ai/guides/#verification), and [public revisions](CHANGELOG.md).
 
 ## Run locally
 

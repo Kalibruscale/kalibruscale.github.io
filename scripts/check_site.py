@@ -75,8 +75,6 @@ with sync_playwright() as pw:
             "",
             "about",
             "contribute",
-            "guides",
-            *["guides/" + slug for slug in routes],
             *["calculators/" + slug for slug in routes],
         ]:
             page.goto(url + "#" + route)
@@ -88,19 +86,13 @@ with sync_playwright() as pw:
                 tops = page.locator("nav a").evaluate_all(
                     "els => els.map(a => Math.round(a.getBoundingClientRect().top))"
                 )
-                assert len(tops) == 6 and len(set(tops)) == 1, (width, tops)
-            if route == "guides":
-                assert page.locator('#page a[href$=".md"]').count() == 0
-                assert page.locator('#page .cards a[href^="#guides/"]').count() == len(
-                    routes
-                )
-            if route.startswith(("guides/", "calculators/")):
+                assert len(tops) == 5 and len(set(tops)) == 1, (width, tops)
+            if route.startswith("calculators/"):
                 assert page.locator('#page a[href$=".md"]').count() == 0
                 links = page.locator(
                     '#page a[href^="https://arxiv.org/abs/"]'
                 ).evaluate_all("els=>els.map(a=>a.href)")
                 assert links and all(link.rsplit("/", 1)[1] in ids for link in links)
-            if route.startswith("calculators/"):
                 before = page.inner_text(".stats")
                 assert "NaN" not in before and "Infinity" not in before
                 page.locator(".inputs input").first.fill("0")

@@ -249,9 +249,23 @@ document.addEventListener("keydown", (e) => {
     $("papers").scrollIntoView();
   }
 });
+const guideSlugs = {
+  compute: "pretraining",
+  optimizer: "optimizers",
+  tokenizer: "tokenizers",
+  attention: "attention-and-kernels",
+  rollouts: "post-training-and-personal-llms",
+  personal: "post-training-and-personal-llms",
+  dragon: "how-to-pretrain-your-dragon",
+};
 function route() {
   const [view, sub] = location.hash.slice(1).split("/");
-  const library = !["calculators", "guides", "about", "contribute"].includes(view);
+  if (view === "guides") {
+    const slug = sub && guideSlugs[sub] ? guideSlugs[sub] + "/" : "";
+    location.replace("guides/" + slug);
+    return;
+  }
+  const library = !["calculators", "about", "contribute"].includes(view);
   $("paper").close();
   $("hero").hidden = $("papers").hidden = !library;
   $("page").hidden = library;
@@ -267,7 +281,6 @@ function route() {
     else window.scrollTo(0, 0);
     return;
   }
-  if (view === "guides") showGuides(sub);
   if (view === "calculators") showTool(sub);
   if (view === "about") about();
   if (view === "contribute") contribute();

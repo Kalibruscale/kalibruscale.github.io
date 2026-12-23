@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
+  <url><loc>https://openpretrain.ai/</loc><lastmod>2026-12-23</lastmod><priority>1.0</priority></url>
+  <url><loc>https://openpretrain.ai/guides/</loc><lastmod>2026-12-23</lastmod><priority>0.9</priority></url>
+  <url><loc>https://openpretrain.ai/guides/pretraining/</loc><lastmod>2026-12-23</lastmod><priority>0.9</priority></url>
+  <url><loc>https://openpretrain.ai/guides/optimizers/</loc><lastmod>2026-12-23</lastmod><priority>0.9</priority></url>
+  <url><loc>https://openpretrain.ai/guides/tokenizers/</loc><lastmod>2026-12-23</lastmod><priority>0.9</priority></url>
+  <url><loc>https://openpretrain.ai/guides/attention-and-kernels/</loc><lastmod>2026-12-23</lastmod><priority>0.9</priority></url>
+  <url><loc>https://openpretrain.ai/guides/post-training-and-personal-llms/</loc><lastmod>2026-12-23</lastmod><priority>0.9</priority></url>
+  <url><loc>https://openpretrain.ai/guides/how-to-pretrain-your-dragon/</loc><lastmod>2026-12-23</lastmod><priority>0.9</priority></url>
+  <url><loc>https://openpretrain.ai/manifesto/</loc><lastmod>2026-12-23</lastmod><priority>0.8</priority></url>
+  <url><loc>https://openpretrain.ai/sitemap/</loc><lastmod>2026-12-23</lastmod><priority>0.5</priority></url>
+</urlset>

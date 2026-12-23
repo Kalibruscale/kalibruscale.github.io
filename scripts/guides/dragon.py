@@ -421,7 +421,7 @@ guide = dict(
             jump_label="Tune micro-batch, grad accum, and WSD schedule",
             tool_title="Gradient Accumulation, WSD Curve & Wall-Clock Planner",
             aria="Dual chart showing WSD warmup-stable-decay learning rate schedule alongside Stage-1 vs Stage-2 wall-clock hours and global batch size",
-            fig_size="t",
+            fig_size="dual",
             primary_aid="2502.16982",
             prose=[
                 "<p>Once Dragon fits inside 8.0 GB, the next constraint is <b>effective batch size</b>. At <code>B_micro = 4, S = 1,024</code>, one forward-backward pass sees only <b>4,096 tokens</b>, and stepping every 4,096 tokens feeds noisy gradients into Muon and shakes the WSD plateau. Small pretraining runs (50M–150M) work best at <b>65,536 to 262,144 tokens per optimizer step</b>.</p>",
@@ -519,7 +519,7 @@ guide = dict(
             jump_label="Test BPB invariance and spot memorization curves",
             tool_title="Bits Per Byte (BPB) & Memorization-vs-Generalization Monitor",
             aria="Training and held-out validation bits-per-byte curves across epochs showing the onset of memorization alongside a tokenizer-invariant BPB comparator",
-            fig_size="t",
+            fig_size="dual",
             primary_aid="2309.14322",
             prose=[
                 "<p>Watching training loss drop from <code>9.70</code> to <code>0.80</code> confirms your backward pass works, while leaving open whether Dragon learned general technical language or memorized 214 PDFs verbatim. Separating real generalization from memorization requires two ground rules before step 0: a <b>paper-level holdout split</b> and a <b>tokenizer-invariant metric</b>.</p>",
@@ -702,6 +702,7 @@ guide = dict(
     verified_date="2026-12-23",
     check="Verified 214-paper CC0 abstract counts, scaled 214-paper full-text totals, and OpenLLM parameter counts (42.61M, 84.56M, 123.88M, 254.45M). Checked 8.0 GB VRAM math, attention-inclusive 18.6h Chinchilla throughput in both hero simulator and dragon_loop lab, Muennighoff saturation, BPB invariance, checkpointed chunked CE, two-stage --stop-at / --allow-data-change resume, short live MPS smoke runs (200-step Hatchling and 2-step dragon-8gb), and all 23 arXiv IDs against papers.json. Full 1.69B-token validation scores are labeled as illustrative projections.",
     revisions=[
+        ("2026-12-23", "Upgraded under /guides/how-to-pretrain-your-dragon/ with an architecture pipeline diagram in the hero blueprint plus dual-panel conceptual visuals for gradient accumulation and Bits-Per-Byte unit conversion."),
         ("2026-12-23", "Verification corrections: added --stop-at 11610 and --allow-data-change to the Stage-2 WSD resume recipe; wrapped the Part 3 chunked cross-entropy example in torch.utils.checkpoint so it holds the 67 MB peak; included attention FLOPs (12·L·d·S) in the Dragon hero simulator so its 18.6h estimate matches the guide; labeled full-run held-out validation BPB figures as illustrative projections; and clarified FP32 vs. BF16 VRAM accounting and MPS memory sampling in scripts/dragon_train.py."),
         ("2026-12-23", "Updated all corpus counts, splits, quiz numbers, dragon_corpus lab presets, and live MPS benchmarks to the 214-paper catalog across 23 verified citations, and tightened prose for readability."),
     ],

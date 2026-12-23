@@ -18,11 +18,12 @@ Lab numerical anchors (default -> primary .try preset):
 guide = dict(
     slug="pretraining",
     title="Pretraining",
+    h1_html="Pretraining: <span>Scaling &amp; Capacity</span>",
     quick="compute",
     topic="Scaling laws",
-    hook="You have ten hours left on an overnight run when a colleague swaps in a model twice the size. How much of the training corpus still fits in the budget?",
-    summary="Trade model size against tokens, budget real GPU clusters, measure the 4-epoch repeat cliff, break down dense vs. MoE weights, and model low-bit scaling.",
-    lead="Pretraining looks opaque until you put the compute on a ledger. Five constraints govern every run, from a weekend 124M test to a trillion-parameter MoE. Each token costs 6 FLOPs per active weight, while real clusters surrender speed to idle tensor cores and hardware faults. Repeating text yields diminishing returns past four passes, sparse routing splits stored weights from per-token FLOPs, and low-bit math trades bit width for larger effective capacity.",
+    hook="Double a model's parameter count on a fixed overnight compute budget, and it reads half as many tokens—and one-quarter as many tokens per weight. Why does loss follow a smooth power law across orders of magnitude, and when does a smaller model beat a bigger one?",
+    summary="Build geometric and analytical intuition for LLM scaling laws: why 6ND counts every matrix multiply, how Chinchilla's loss contours set the 20:1 ridge, why 80% cluster efficiency adds 25% to the bill, how multi-epoch repetition decays, and how MoE sparsity and FP8 bit anatomy trade memory for capacity.",
+    lead="Pretraining looks mysterious until you unpack five clean mathematical relationships. Every matrix multiplication costs 2 FLOPs per weight forward and 4 backward (C ≈ 6ND). Loss falls as a sum of power laws in model size N and tokens D—creating smooth curved contours on a log-log plane whose optimal balance sits right at the tangent ridge. Add synchronization wait times (1/e), exponential repetition decay, sparse MoE routing, and floating-point bit layouts, and you can reason about any run from first principles.",
     index_facts=[
         ("6 ND", "training FLOPs per dense run"),
         ("6,470×", "SmolLM2 1.7B tokens per param"),
@@ -44,14 +45,15 @@ guide = dict(
         ],
     ),
     hero=dict(
-        toc="Frontier budget",
-        aria="Blueprint breakdown of training FLOPs, GPU-hours, and wall-clock time across published open pretraining runs",
-        title="What does a real pretraining run cost?",
-        intro="Pick a published open model scale, choose your hardware and precision, and dial in a realistic cluster MFU. The ledger converts 6ND into GPU-hours, wall-clock days, and estimated cloud spend.",
+        toc="Loss contours & budget",
+        aria="Interactive Chinchilla loss contour map L(N,D) with iso-compute diagonals, Chinchilla 20:1 tangent ridge, and live GPU-hour and cost breakdown across published runs",
+        title="How scaling laws trade model size against data",
+        intro="Plot validation loss L(N, D) = E + A/N^α + B/D^β on a log-log plane and curves of equal loss form smooth contours. A fixed compute budget 6ND = C is a straight diagonal line—so the lowest possible loss hits right where that diagonal is tangent to a contour (Chinchilla 20:1). Pick a real model to see why deployed open LLMs deliberately slide up-left past that tangent.",
         legend=[
-            ("#38bdf8", "Forward pass (2ND)"),
-            ("#42dfa9", "Backward pass (4ND)"),
-            ("#f5a65b", "Hardware utilization gap"),
+            ("#b4a0ff", "Equal-loss contours L(N, D)"),
+            ("#42dfa9", "Chinchilla 20:1 tangent ridge"),
+            ("#38bdf8", "Fixed-compute diagonal 6ND = C"),
+            ("#f5a65b", "Selected run & MFU"),
         ],
         groups=[
             (
@@ -97,10 +99,10 @@ guide = dict(
             jump_label="Explore the 6ND iso-FLOP curve",
             tool_title="Iso-FLOP & Overtraining Curve",
             aria="Log-log chart of parameters versus training tokens with iso-FLOP diagonal, Chinchilla 20:1 line, and published open models",
-            fig_size="t",
+            fig_size="dual",
             primary_aid="2203.15556",
             prose=[
-                "<p>Every dense matrix product <code>y = xW</code> executes two floating-point operations per weight: one multiply and one add. Each token therefore costs roughly <b>2N FLOPs</b> in the forward pass and <b>4N FLOPs</b> in the backward pass, split evenly between activation gradients and weight gradients. Scaling by <code>D</code> training tokens gives the core accounting identity: <b>C ≈ 6 N<sub>active</sub> D</b>. At a fixed compute budget, doubling active parameters halves your token count and cuts tokens per parameter to one quarter.</p>",
+                "<p>Start with the simplest arithmetic in deep learning: multiplying an input vector by a weight matrix, <code>y = xW</code>. Each weight participates in one multiply and one addition—<b>2 floating-point operations (FLOPs)</b> in the forward pass. During backpropagation (the chain rule from calculus), each weight participates in two more matrix multiplies: <b>2 FLOPs</b> to pass error gradients backward to the previous layer (<code>dX = dY Wᵀ</code>) and <b>2 FLOPs</b> to compute its own update gradient (<code>dW = Xᵀ dY</code>). Multiply <code>2 + 2 + 2 = 6</code> by active parameters <code>N<sub>active</sub></code> and training tokens <code>D</code>, and you get pretraining's conservation law: <b><code>C ≈ 6 N<sub>active</sub> D</code></b>. Hold compute <code>C</code> fixed and double <code>N</code>: tokens <code>D</code> must cut in half, so tokens per weight <code>D / N</code> falls to one quarter.</p>",
                 "<p>In 2020, <a href=\"#ref-2001.08361\">Kaplan et al.</a> tracked power-law loss across seven orders of magnitude and argued that optimal runs should scale parameters faster than data, stopping short of convergence. Two years later, <a href=\"#ref-2203.15556\">Hoffmann et al. (Chinchilla)</a> trained over <b>400 models</b> (70M to 16B+ parameters on 5B to 500B tokens) with each learning-rate decay matched to its token horizon. Their fit showed parameters and tokens should scale in tandem near <b>20 tokens per parameter</b>. Using Gopher's ~5.88 × 10<sup>23</sup> FLOP budget on 4× more data (1.4T tokens), 70B Chinchilla reached <b>67.5% MMLU</b>—over 7 points ahead of 280B Gopher.</p>",
                 "<p>Almost no deployed open model stops at 20:1 today. <a href=\"#ref-2401.00448\">Sardana et al. (Beyond Chinchilla-Optimal)</a> folded inference volume into the scaling math, training <b>47 models</b> out to <b>10,000 tokens per parameter</b> and confirming that loss keeps falling well past the Chinchilla ratio. Training a smaller model far past Chinchilla works like paying more upfront to build a fuel-efficient engine you plan to drive a billion miles. You pay a higher build cost once for a lower fuel bill on every inference trip. Dense serving spends roughly <code>2 N</code> FLOPs and <code>2 N</code> bytes of BF16 weight bandwidth per generated token across billions of requests. That makes an 8B model <b>8.75× cheaper per decode token</b> than a 70B model. Because serving MFU typically trails training MFU by around 4×, spending 22% more upfront FLOPs to train an 8B model on 15T tokens breaks even in about <b>266 million 1k-token queries</b>.</p>",
                 "<p>Open releases from 2024 to 2026 illustrate how far overtraining has moved. <a href=\"#ref-2407.21783\">Llama 3</a> trained on <b>15.6T tokens</b>, landing at <b>38.5×</b> tokens per parameter on 405B (~3.8 × 10<sup>25</sup> FLOPs) but <b>1,950×</b> on 8B (97.5× Chinchilla). <a href=\"#ref-2502.02737\">SmolLM2 1.7B</a> pushed a small dense checkpoint to <b>~11T tokens</b>—<b>6,470×</b> tokens per parameter, or <b>323× Chinchilla</b>—using staged FineMath and Stack-Edu mixtures. <a href=\"#ref-2505.09388\">Qwen3</a> expanded the corpus to <b>36T tokens</b> across 119 languages, reaching <b>1,636×</b> per active parameter on Qwen3-235B-A22B. On the open-science side, <a href=\"#ref-2501.00656\">OLMo 2</a> and <a href=\"#ref-2512.13961\">Olmo 3</a> released their data, filtering code, and intermediate checkpoints. Olmo 3 ran 5.9T pretraining tokens plus 100B Dolmino mid-training tokens on 7B and 32B dense models, letting outside teams audit every stage.</p>",
@@ -169,7 +171,7 @@ guide = dict(
             jump_label="Model cluster scaling and bill",
             tool_title="Cluster Speedup vs. GPU-Hour Bill",
             aria="Chart comparing wall-clock hours and total GPU-hour cost against GPU count and scaling efficiency",
-            fig_size="t",
+            fig_size="dual",
             primary_aid="2407.21783",
             prose=[
                 "<p>Hardware spec sheets quote peak dense tensor-core throughput. An NVIDIA H100 SXM hits <b>989 TF/s</b> in BF16 and <b>1,979 TF/s</b> in FP8, while a B200 SXM hits <b>2,250 TF/s</b> in BF16 and <b>4,500 TF/s</b> in FP8. Your cloud bill, however, pays for sustained useful throughput, measured as <b>Model FLOPs Utilization (MFU)</b>. Keeping an H100's tensor cores fed takes about <b>295 FLOPs per byte</b> read from HBM3. Network stalls, pipeline bubbles, and unfused norms pull real cluster MFU down to <b>35%–55%</b>.</p>",
@@ -237,7 +239,7 @@ guide = dict(
             jump_label="Plot multi-epoch token decay",
             tool_title="Multi-Epoch Effective Token Decay",
             aria="Curve plotting processed training tokens versus Muennighoff effective unique tokens showing diminishing returns past 4 epochs",
-            fig_size="t",
+            fig_size="dual",
             primary_aid="2305.16264",
             prose=[
                 "<p>Raw web crawls look bottomless until deduplication and quality filters cut them down to size. <a href=\"#ref-2402.00159\">Dolma</a> released a <b>3T-token</b> open English corpus and curation toolkit. <a href=\"#ref-2406.17557\">FineWeb</a> distilled 96 Common Crawl dumps into <b>15T tokens</b> and extracted a <b>1.3T-token</b> educational slice in <b>FineWeb-Edu</b>. Starting from <b>240T raw Common Crawl tokens</b>, <a href=\"#ref-2406.11794\">DataComp-LM (DCLM)</a> used model-based filters to build DCLM-Baseline. On 2.6T of those tokens, a 7B model reached <b>64% 5-shot MMLU</b>—beating MAP-Neo by 6.6 points at 40% less compute and nearing Llama 3 8B's 66% at <b>6.6× less compute</b>. <a href=\"#ref-2505.05427\">Ultra-FineWeb</a> tightens fastText verification even further, keeping about <b>1T English and 120B Chinese tokens</b>.</p>",
@@ -307,7 +309,7 @@ guide = dict(
             jump_label="Inspect parameter anatomy and MoE sparsity",
             tool_title="Transformer Parameter & Sparsity Breakdown",
             aria="Stacked breakdown of embedding, attention, and MLP weights plus active versus total parameters for dense and MoE models",
-            fig_size="t",
+            fig_size="dual",
             primary_aid="2412.19437",
             prose=[
                 "<p>Open a modern dense decoder Transformer (<a href=\"#ref-2407.21783\">Llama 3</a>, <a href=\"#ref-2505.09388\">Qwen3</a>, <a href=\"#ref-2512.13961\">Olmo 3</a>: RMSNorm, RoPE, GQA, SwiGLU) and tally its weights. Each layer has hidden width <code>d</code>, GQA ratio <code>g = n<sub>q</sub> / n<sub>kv</sub></code>, and SwiGLU width <code>d<sub>ff</sub> = (8/3)d</code>, giving <code>2 d<sup>2</sup> (1 + 1/g)</code> weights in attention and <code>3 d · d<sub>ff</sub> = 8 d<sup>2</sup></code> in the MLP. Under GQA-4 (<code>g = 4</code>), attention takes <b>2.5 d<sup>2</sup> (23.8%)</b> and the MLP takes <b>8.0 d<sup>2</sup> (76.2%)</b>. Each layer therefore holds <b>10.5 d<sup>2</sup></b> weights instead of the 12 d<sup>2</sup> of classic multi-head attention.</p>",
@@ -379,7 +381,7 @@ guide = dict(
             jump_label="Explore precision-aware effective parameters",
             tool_title="Precision-Aware Effective Parameter Curve",
             aria="Chart plotting effective parameter count against bit-width from 4-bit to 16-bit at matched bit-compute budget, with BF16, FP8, and NVFP4 operating points",
-            fig_size="t",
+            fig_size="dual",
             primary_aid="2411.04330",
             prose=[
                 "<p>Standard scaling laws treat every parameter as an exact real number, whereas tensor cores bill you by the bit. On an NVIDIA H100 SXM, dropping from <b>BF16 (16-bit)</b> to <b>FP8 (8-bit)</b> doubles peak dense throughput from <b>989 to 1,979 TFLOPs/s</b> while halving weight memory. On Blackwell B200, peak dense throughput jumps from <b>2,250 TF/s (BF16)</b> to <b>4,500 TF/s (FP8)</b> and about <b>9,000 TF/s (FP4)</b>. That raises a concrete budget question: how much capacity does each dropped bit cost?</p>",
@@ -590,6 +592,7 @@ guide = dict(
     verified_date="2026-12-23",
     check="Verified all 5 lab models in Python—6ND iso-FLOP, 80% cluster tax (1/e), Muennighoff decay (R_D*=15 vs. 4), SwiGLU/GQA vs. 18× MoE weights, and Kumar et al. precision scaling (γ=2.0)—and confirmed all 29 arXiv IDs against papers.json. Cloud GPU rates are illustrative.",
     revisions=[
+        ("2026-12-23", "Upgraded under /guides/pretraining/ with Chinchilla L(N,D) loss-contour geometry in the hero simulator, plain-English mathematical explanations for students, and dual-panel conceptual visuals (6ND matmul anatomy, synchronous AllReduce timeline, marginal epoch derivative, MoE block diagram, and floating-point bit layouts)."),
         ("2026-12-23", "Clarified the distinction between Epoch AI's 2012–2023 measurement window and post-2023 public efficiency methods in Part 1."),
         ("2026-12-23", "Expanded to 5 deep Parts (adding Part 5: Precision Scaling & Low-Bit Pretraining with Kumar et al., DeepSeek-V3 FP8, and NVFP4), 5–6 prose paragraphs per Part, per-part and guide-level scientific debates, 5 quick estimates, and 29 verified arXiv citations; tightened prose for readability."),
         ("2026-12-22", "Upgraded to full interactive field guide with opening micro-lab, frontier budget blueprint, 4 responsive SVG labs (adding Dense vs. MoE parameter anatomy), derivations, timeline, open questions, and 18 arXiv citations."),

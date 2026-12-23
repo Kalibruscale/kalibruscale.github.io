@@ -688,6 +688,14 @@ noscript > div {
   overflow: visible;
 }
 
+[data-hero="optimizers"] .hero-box svg,
+[data-hero="pretraining"] .hero-box svg,
+[data-hero="attention-and-kernels"] .hero-box svg,
+[data-hero="post-training-and-personal-llms"] .hero-box svg,
+[data-hero="how-to-pretrain-your-dragon"] .hero-box svg {
+  height: 344px;
+}
+
 .hero-box svg text {
   font: 11.5px var(--body);
   fill: #B6C5DC;
@@ -1508,6 +1516,10 @@ aside.sidebar dd b {
 
 .fig.xl {
   height: 296px;
+}
+
+.fig.dual {
+  height: 348px;
 }
 
 .fig > svg {
@@ -2458,6 +2470,115 @@ a.chapter:hover .go {
   .brand {
     font-size: 15px;
   }
+}
+
+/* =========================================================================
+   9B. HTML SITE MAP LAYOUT
+   ========================================================================= */
+
+.sitemap-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 18px;
+}
+
+@media (max-width: 820px) {
+  .sitemap-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+.sitemap-card {
+  background: var(--paper);
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  padding: 20px 22px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.sitemap-card h3 {
+  font-family: var(--font-display);
+  font-size: 1.25rem;
+  line-height: 1.2;
+  margin: 0;
+}
+
+.sitemap-card h3 a {
+  color: var(--ink);
+  text-decoration: none;
+}
+
+.sitemap-card h3 a:hover {
+  color: var(--accent);
+  text-decoration: underline;
+  text-underline-offset: 4px;
+}
+
+.sitemap-card .sm-desc {
+  margin: 0;
+  font-size: 14px;
+  color: var(--muted);
+  line-height: 1.5;
+}
+
+.sitemap-list {
+  list-style: none;
+  margin: 4px 0 0;
+  padding: 0;
+  display: grid;
+  gap: 6px;
+}
+
+.sitemap-list li {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 6px 12px;
+  padding-top: 6px;
+  border-top: 1px dashed var(--line);
+  font-size: 13.5px;
+}
+
+.sitemap-list li a {
+  color: var(--ink);
+  text-decoration: underline;
+  text-decoration-color: var(--line-strong);
+  text-underline-offset: 3px;
+}
+
+.sitemap-list li a:hover {
+  color: var(--accent);
+  text-decoration-color: var(--accent);
+}
+
+.sitemap-list .sm-lab {
+  font-family: var(--font-mono);
+  font-size: 12px;
+  color: var(--accent);
+  white-space: nowrap;
+}
+
+.sitemap-pills {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 14px;
+  margin-top: 4px;
+  font-family: var(--font-mono);
+  font-size: 12.5px;
+}
+
+.sitemap-pills a {
+  color: var(--muted);
+  text-decoration: underline;
+  text-decoration-color: var(--line-strong);
+  text-underline-offset: 3px;
+}
+
+.sitemap-pills a:hover {
+  color: var(--accent);
 }
 
 /* =========================================================================

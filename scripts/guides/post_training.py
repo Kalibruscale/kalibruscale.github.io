@@ -3,11 +3,12 @@
 guide = dict(
     slug="post-training-and-personal-llms",
     title="Post-training & Personal LLMs",
+    h1_html="Post-training &amp; Personal LLMs: <span>Search, Taste &amp; Rank</span>",
     quick="rollouts",
     topic="Post-training",
-    hook="A model can try eight answers to one hard problem, or spend ten thousand tokens thinking through a single pass. How much bandwidth does that burn, who picks the winner, and why does a personal model cost less than lunch?",
-    summary="Budget GRPO rollouts and split pass@k coverage from verifier accuracy. Size QLoRA personal adapters, model pluralistic alignment, and price an 8B thinker against a single-shot 70B model.",
-    lead="Pretraining buys world knowledge for millions of dollars, while post-training shapes how a model reasons, verifies its work, and fits one reader's taste. That stage can cost $10,000 at frontier scale or a few dollars on a single GPU. These numbers show why verifiable RL is inference-bound, why generating a right answer is only half the job, and where long chains hit the KV-cache wall.",
+    hook="How does reinforcement learning teach a model to reason without a critic network, why can an 8B personal adapter fit inside 84 MB using low-rank matrix factorization, and when does letting a small model 'think' for 10,000 tokens cost more than asking a 70B model once?",
+    summary="Understand the math behind modern post-training: z-score group advantages in GRPO, complementary probability in pass@k, low-rank matrix geometry in LoRA/QLoRA, Dirichlet preference mixtures, and quadratic KV traffic in test-time reasoning.",
+    lead="Pretraining teaches a model the statistical structure of language; post-training uses clean probability, linear algebra, and reinforcement learning to steer how it reasons and whose taste it matches. Every major method rests on an approachable mathematical idea: GRPO replaces a giant Value Critic with a simple z-score across sampled answers, pass@k obeys the complementary coin-flip rule 1 − (1−p)^k, LoRA factors a 16.8M-entry weight update into two thin rank-r strips, and long reasoning chains follow a quadratic HBM-traffic curve.",
     index_facts=[
         ("0.18%", "DeepSeek-V3 post-training share (5K of 2.788M H800-hrs)"),
         ("33.55M tok", "single 512×16×4,096 GRPO rollout step"),
@@ -73,7 +74,7 @@ guide = dict(
             jump_label="Budget GRPO rollout tokens and decode share",
             tool_title="GRPO Rollout Volume & Decode vs. Update Split",
             aria="Stacked bar chart comparing generated rollout tokens against a 500k token budget and showing the decode versus gradient update GPU time split",
-            fig_size="t",
+            fig_size="dual",
             primary_aid="2402.03300",
             prose=[
                 "<p>Early post-training was a rounding error next to pretraining. Ouyang and colleagues (<i>InstructGPT</i>, 2022) showed that human raters preferred a <b>1.3B</b> RLHF model over a raw <b>175B</b> GPT-3 base, bridging more than a <b>100×</b> parameter gap. DeepSeek-V3 (<code>2412.19437</code>) spent <b>2.664 million H800 GPU-hours</b> ($5.33M at $2/H800-hr) pretraining on 14.8T tokens. Its SFT and RL stages took just <b>5,000 H800-hours</b> (<b>$10,000</b>, or <b>0.18%</b> of total compute). Verifiable reasoning RL changed that balance by turning post-training into a heavy token-generation loop.</p>",
@@ -132,7 +133,7 @@ guide = dict(
             fig_size="t",
             primary_aid="2305.20050",
             prose=[
-                "<p>Suppose a model solves a math problem on <b>25%</b> of independent tries. One attempt misses three-quarters of the time. At <b>four attempts</b>, the all-miss rate drops to <code>0.75⁴ = 31.6%</code> and oracle coverage climbs to <b>68.4%</b>. At <b>eight attempts</b>, all-miss falls to <code>0.75⁸ = 10.0%</code> for <b>90.0%</b> coverage. Even on a <b>p = 5%</b> problem, 64 independent tries reach <b>96.2%</b> oracle coverage, giving repeated sampling and search real leverage.</p>",
+                "<p>Suppose a model solves a math problem on <b>25%</b> (<code>p = 0.25</code>) of independent tries. What is the chance that <i>at least one</i> of <code>k</code> tries is right? Use the complement rule from probability: it is far easier to compute the odds that <i>every single try misses</i>, <code>(1 − p)<sup>k</sup></code>, and subtract from 1—giving <b><code>pass@k = 1 − (1 − p)<sup>k</sup></code></b>. At <b>four tries</b>, the all-miss rate drops to <code>0.75⁴ = 31.6%</code> so oracle coverage climbs to <b>68.4%</b>. At <b>eight tries</b>, all-miss falls to <code>0.75⁸ = 10.0%</code> for <b>90.0%</b> coverage. Even on a <b>p = 5%</b> problem, 64 independent tries reach <b>96.2%</b> coverage.</p>",
                 "<p>That curve hides a common mistake in reasoning benchmarks: conflating <b>candidate generation with candidate selection</b>. Generating <code>k = 8</code> samples is like holding eight raffle tickets: your odds of holding a winner climb from <b>25.0% to 90.0%</b>. Even so, you still need a reliable checker—unit tests, a symbolic proof, or a calibrated verifier—to pull the winning ticket from your hand. Code, formal proofs, and contest math have near-oracle checkers in compilers, test suites, and exact solvers. Those tools supply RLVR with clean binary rewards and let Best-of-N reranking track the <code>pass@k</code> ceiling.</p>",
                 "<p>Outside formal domains, a learned reward model has to score each attempt, and scoring granularity matters. In <i>Let's Verify Step by Step</i> (2023), Lightman and coauthors released <b>PRM800K</b> with 800,000 step-level human labels. They compared Outcome Reward Models (scoring only the final answer) against Process Reward Models (scoring every reasoning step). Process supervision won by a wide margin, solving <b>78%</b> of a MATH test subset by catching broken algebra that lands on a plausible final number.</p>",
                 "<p>Even strong verifiers leave a gap between oracle <code>pass@k</code> and delivered accuracy, starting with <b>verifier false positives</b>. In the lab at <code>k = 8</code> and <code>p = 25%</code>, dropping verifier precision from 100% to <b>85%</b> sheds <b>25.6 percentage points</b> (from 90.0% oracle to 64.4% delivered). At 70% precision, delivered accuracy drops to 43.0%. Push <code>k</code> to 64 or 256 against a neural reward model, and Goodhart's Law sets in. The generator exploits reward quirks, so quality can <i>drop</i> at high <code>k</code>.</p>",
@@ -476,6 +477,7 @@ guide = dict(
     verified_date="2026-12-23",
     check="Verified all 26 arXiv IDs against papers.json. Recomputed DeepSeek-V3 post-training compute share (0.18%), GRPO rollout counts, and decode-vs-update splits (42.6%–57.1%). Checked independent pass@k curves, verifier gaps, and Llama-3-8B LoRA/QLoRA counts (41.94M params, 83.9 MB BF16, 4.80 GB static QLoRA). Recomputed 8B-vs-70B test-time HBM traffic, exact cost parity (R* = 1,120), 80 GB VRAM cap (R_max = 14,059), and the 80× cost jump (208.6×). Preference curves and cloud run costs are illustrative.",
     revisions=[
+        ("2026-12-23", "Upgraded under /guides/post-training-and-personal-llms/ with a VRAM model-slot diagram in the hero blueprint, a live GRPO z-score group-advantage visualizer in Part 1, and approachable explanations of complement probability, z-scores, and low-rank matrix factorization."),
         ("2026-12-23", "Expanded to 5 parts by adding Test-Time Compute vs. Pretraining Scale with HBM crossover, wait-time, and KV-wall derivations. Added verified numbers from 26 papers, 4 debates, 5 quiz items, and expanded timeline and open questions."),
         ("2026-12-22", "Upgraded to a full interactive guide with an opening test, cost-and-VRAM blueprint, and 4 SVG labs. Added verifier precision curves, PersonalLLM feedback curves, derivations, timeline, open questions, and 22 arXiv links."),
         ("2026-12-22", "Initial launch. Cut the fixed decoding-time estimate and split generated tokens, candidate coverage, and selection accuracy."),

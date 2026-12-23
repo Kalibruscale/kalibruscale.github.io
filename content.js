@@ -4,7 +4,7 @@ const terms = "https://info.arxiv.org/help/api/tou.html";
 const story =
   "https://www.nytimes.com/2026/12/21/business/openai-agents-experiment-model-wedding-daughter.html";
 const credit =
-  '<p class="credit">Maintained by <a href="https://tryardent.com">Ardent</a>. Research credit belongs to the original authors linked above. We used Antigravity, Codex, and Kimi with OpenCode to help build and verify these guides. <a href="by-the-numbers/#verification">Methods and checks</a> · <a href="by-the-numbers/#corrections">Public revisions</a> · <a href="#contribute">Suggest a correction →</a></p>';
+  '<p class="credit">Maintained by <a href="https://tryardent.com">Ardent</a>. Research credit belongs to the original authors linked above. We used Antigravity, Codex, and Kimi with OpenCode to help build and verify these guides. <a href="guides/#verification">Methods and checks</a> · <a href="guides/#corrections">Public revisions</a> · <a href="#contribute">Suggest a correction →</a></p>';
 const guides = [
   {
     id: "compute",
@@ -423,9 +423,9 @@ function sources(g, withSeriesLink) {
     marginalia[g.id] +
     "</p>" +
     (withSeriesLink
-      ? '<p><a href="by-the-numbers/' +
+      ? '<p><a href="guides/' +
         g.file +
-        '/">Explore the interactive By the Numbers guide →</a></p>'
+        '/">Open the interactive guide →</a></p>'
       : "") +
     "<h2>Sources</h2><ol>" +
     g.refs.map(([id, label]) => '<li><a href="' + arxiv(id) + '">' + label + " ↗</a></li>").join("") +
@@ -443,9 +443,9 @@ function showGuides(id) {
       g.intro +
       "</p>" +
       g.paragraphs.map(([h, p]) => "<h2>" + h + "</h2><p>" + p + "</p>").join("") +
-      '<div class="actions"><a class="btn primary" href="by-the-numbers/' +
+      '<div class="actions"><a class="btn primary" href="guides/' +
       g.file +
-      '/">Explore the interactive By the Numbers guide →</a><a class="btn" href="#calculators/' +
+      '/">Open the interactive guide →</a><a class="btn" href="#calculators/' +
       id +
       '">Open calculator →</a>' +
       (id === "dragon"
@@ -455,7 +455,7 @@ function showGuides(id) {
       sources(g, false) +
       credit +
       "</article>"
-    : '<h1>Field guides</h1><p class="intro">Seven practical guides to work through before a run. Each pairs worked math from primary papers with a live calculator and links straight into the interactive By the Numbers series.</p>' +
+    : '<h1>Field guides</h1><p class="intro">Interactive guides pairing geometric intuition, analytical derivations, primary papers, and live calculators.</p>' +
       '<div class="cards">' +
       guides
         .map(
@@ -586,7 +586,7 @@ function about() {
     terms +
     '">arXiv under CC0</a>. Each paper retains its own license on arXiv. This independent project has no affiliation with arXiv.</p>' +
     '<div class="actions"><a class="btn" href="abstracts.txt" download>Abstracts · TXT ↓</a><a class="btn" href="abstracts.jsonl" download>Abstracts · JSONL ↓</a></div>' +
-    '<h2>How to check an estimate</h2><p>Every interactive guide and calculator prints its assumptions inline. Follow the cited papers, try <a href="by-the-numbers/how-to-pretrain-your-dragon/">How to Pretrain Your Dragon (LLM)</a> in 8 GB of VRAM, or inspect the <a href="' +
+    '<h2>How to check an estimate</h2><p>Every interactive guide and calculator prints its assumptions inline. Follow the cited papers, try <a href="guides/how-to-pretrain-your-dragon/">How to Pretrain Your Dragon (LLM)</a> in 8 GB of VRAM, or inspect the <a href="' +
     repo +
     '">PyTorch trainer</a> and its <a href="' +
     repo +

@@ -1,6 +1,12 @@
 # Website changelog
 
-[Public revisions](https://openpretrain.ai/by-the-numbers/#corrections) · [Research changelog](https://github.com/open-pretraining/open-pretrain/blob/main/CHANGELOG.md) · [Commit history](https://github.com/open-pretraining/open-pretraining.github.io/commits/main/)
+[Public revisions](https://openpretrain.ai/guides/#corrections) · [Site map](https://openpretrain.ai/sitemap/) · [Research changelog](https://github.com/open-pretraining/open-pretrain/blob/main/CHANGELOG.md) · [Commit history](https://github.com/open-pretraining/open-pretraining.github.io/commits/main/)
+
+## 2026-12-23
+
+- Consolidated *By the Numbers* and the inline quick guides into a single flagship [**Guides**](https://openpretrain.ai/guides/) section at `/guides/`, keeping automatic HTML redirect stubs at `/by-the-numbers/` and `/by-the-numbers/<slug>/` so existing links keep working.
+- Upgraded all 6 interactive guides (*Pretraining*, *Optimizers*, *Tokenizers*, *Attention & Kernels*, *Post-training & Personal LLMs*, and *How to Pretrain Your Dragon*) for conceptual, geometric, and approachable analytical depth—explaining the underlying mathematics step by step without dumbing it down—with richer dual-panel SVG visualizations across heroes and labs (2D quadratic loss valleys, Chinchilla iso-FLOP contours, floating-point bit layouts, BF16 dead zones, Newton-Schulz singular-value collapse, RoPE 2D rotation clocks, FlashAttention SRAM tiling, GRPO z-score advantage histograms, Dragon's 4-stage pipeline, gradient accumulation micro-trips, and BPB unit conversion).
+- Added a human-readable [**Site Map**](https://openpretrain.ai/sitemap/) linked from site footers alongside `sitemap.xml` and `robots.txt`.
 
 ## 2026-12-22
 
