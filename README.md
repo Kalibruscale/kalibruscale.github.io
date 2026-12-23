@@ -16,7 +16,7 @@ Open http://localhost:8000. The library loads its index from `papers.json`. No e
 
 ## Research sources and credits
 
-A great big thank-you to the researchers who share papers, code, weights, and lessons from failed experiments in public. The research credit belongs to the original authors. Assembled by [Evan Volgas (ashita.ai)](https://ashita.ai). We used Antigravity, Codex, and Kimi with OpenCode to help build and verify these guides.
+Every formula, benchmark, and paper in this library traces back to researchers who published their methods, code, weights, and ablations in public. Research credit belongs to the original authors. We used Antigravity, Codex, and Kimi with OpenCode to help build and verify these guides.
 
 [arXiv descriptive metadata](https://info.arxiv.org/help/api/tou.html), including abstracts, is available under CC0. The [plain text](abstracts.txt) and [JSON Lines](abstracts.jsonl) downloads contain bibliographic information and abstracts. We link to the original papers on arXiv. Each paper retains its own license.
 
@@ -30,4 +30,4 @@ Original site materials use [NROPL v1.0](LICENSE). Manrope is distributed under 
 
 Test search, calculators, corpus downloads, and responsive layouts with local Chrome and `uv run --no-project --with playwright python scripts/check_site.py` while the server runs.
 
-Run `uv run --no-project --with playwright python scripts/check_series.py` to test all 15 interactive experiments, quizzes, and page layouts. Both scripts accept a preview base URL as their first argument.
+Run `uv run --no-project --with playwright python scripts/check_series.py` to test all 20 SVG labs, 5 blueprint simulators, 5 opening micro-labs, quizzes, and page layouts. Both scripts accept a preview base URL as their first argument.

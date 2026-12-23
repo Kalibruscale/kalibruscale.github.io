@@ -1,294 +1,1700 @@
-// The same inputs drive each figure, numerical readout, and interpretation.
-const fmt = (n, digits = 2) => n.toLocaleString("en-US", { maximumFractionDigits: digits });
-function bars(rows, unit, ceiling = Math.max(...rows.map((row) => row[1]))) {
-  return rows
-    .map(
-      ([label, value], i) =>
-        `<div class="measure"><span>${label}</span><b>${fmt(value)} ${unit}</b><div class="track"><i class="fill c${i}" style="width:${(100 * value) / ceiling}%"></i></div></div>`,
-    )
-    .join("");
-}
-const examples = {
-  budget(n) {
-    const data = 20 / n;
-    return [
-      fmt(data) + "B tokens",
-      bars(
-        [
-          ["1B model", 20],
-          ["Your model", data],
-        ],
-        "B tokens",
-      ),
-      `Your model sees ${fmt(data / n)} tokens per parameter. Doubling its size halves its reading list at fixed compute. Whether the larger model learns more is still an empirical question.`,
-      data,
-    ];
-  },
-  deadline(n, e) {
-    const base = 120e18 / 400e12 / 3600,
-      hours = base / ((n * e) / 100);
-    return [
-      fmt(hours) + " hours",
-      bars(
-        [
-          ["One GPU", base],
-          ["This run", hours],
-          ["Deadline", 10],
-        ],
-        "h",
-      ),
-      `You ${hours <= 10 ? "finish with" : "miss the deadline by"} ${fmt(Math.abs(hours - 10))} hours${hours <= 10 ? " to spare" : ""}. The invoice is $${fmt(hours * n * 2.5)} for ${fmt(hours * n)} GPU-hours. At 100% efficiency the total bill stays constant.`,
-      hours,
-    ];
-  },
-  repeat(unique) {
-    return [
-      fmt(20 / unique) + " passes",
-      bars(
-        [
-          ["First exposure", unique],
-          ["Repeated tokens", 20 - unique],
-        ],
-        "B tokens",
-        20,
-      ),
-      `${fmt(100 * (1 - unique / 20))}% of token positions come from a repeat pass. You still pay for 20 billion positions, even if only ${fmt(unique)} billion are distinct corpus positions.`,
-      20 / unique,
-    ];
-  },
-  buffers(percent) {
-    const state = 16 - (4 * percent) / 100;
-    return [
-      fmt(state) + " GB",
-      bars(
-        [
-          ["Weights", 4],
-          ["Gradients", 4],
-          ["First moment", 4],
-          ["Second moment", state - 12],
-        ],
-        "GB",
-        4,
-      ),
-      `You save ${fmt(16 - state)} GB. ${state > 12 ? "The buffers alone exceed 12 GB." : "You have filled the entire 12 GB."} Even at the smallest footprint there is no room left here for activations.`,
-      state,
-    ];
-  },
-  batch(b) {
-    const steps = 2 ** (24 - b),
-      seconds = steps * 0.02;
-    return [
-      fmt(steps) + " updates",
-      bars(
-        [
-          ["Batch of 16,384", 20.48],
-          ["Selected batch", seconds],
-        ],
-        "s updating",
-      ),
-      `With ${fmt(2 ** b)} tokens per batch you spend ${fmt(seconds)} seconds on updates. The rest of the work takes ${fmt(2 ** 24 / 1e5)} seconds either way.`,
-      steps,
-    ];
-  },
-  race(steps, ms) {
-    const t = (steps * ms) / 1000;
-    return [
-      fmt(t) + " seconds",
-      bars(
-        [
-          ["Baseline", 100],
-          ["Candidate", t],
-        ],
-        "s",
-      ),
-      `${t === 100 ? "They tie." : "The candidate finishes " + fmt(Math.abs(100 - t)) + " seconds " + (t < 100 ? "earlier." : "later.")} At ${ms} ms per step it can take at most ${fmt(Math.ceil(100000 / ms) - 1)} steps and still win.`,
-      t,
-    ];
-  },
-  pieces(stage) {
-    const parts = [
-      Array.from("retraining"),
-      ["re", "t", "r", "a", "i", "n", "ing"],
-      ["re", "train", "ing"],
-      ["retraining"],
-    ][stage];
-    return [
-      parts.length + " pieces",
-      '<div class="pieces">' +
-        parts.map((v, i) => '<span class="c' + (i % 3) + '">' + v + "</span>").join("") +
-        "</div>",
-      `The text still has ten letters. These ${parts.length} IDs use ${2 * parts.length} bytes in a 16-bit shard. Our chosen merges illustrate the principle. A real tokenizer may split the same word differently in context.`,
-      parts.length,
-    ];
-  },
-  width(v) {
-    const bytes = v > 65536 ? 4 : 2;
-    return [
-      bytes + " GB",
-      bars(
-        [
-          ["65,536 entries", 2],
-          ["Your vocabulary", bytes],
-        ],
-        "GB",
-        4,
-      ),
-      `The largest ID is ${fmt(v - 1)}. ${bytes === 2 ? "Every ID fits in 16 bits." : "At least one ID needs more than 16 bits, so the loader uses 32 bits for every position."}`,
-      bytes,
-    ];
-  },
-  table(v, d) {
-    const n = (v * d) / 1000;
-    return [
-      fmt(n) + "M weights",
-      bars(
-        [
-          ["Shared table", n],
-          ["Separate tables", 2 * n],
-        ],
-        "M",
-      ),
-      `Sharing the two tables saves ${fmt(n)} million weights. At two bytes each, that frees ${fmt(2 * n)} MB. Doubling vocabulary and width together quadruples the table.`,
-      n,
-    ];
-  },
-  pairs(s) {
-    const pairs = (s * (s + 1)) / 2;
-    const rows = Array.from(
-      { length: s },
-      (_, i) => `<rect x="0" y="${i * 10}" width="${(i + 1) * 10 - 1}" height="9" fill="url(#fade)"/>`,
-    ).join("");
-    const grid = Array.from(
-      { length: s },
-      (_, i) => `<path d="M${i * 10} 0v${s * 10}" stroke="#0c1420" stroke-width="1"/>`,
-    ).join("");
-    return [
-      fmt(pairs) + " pairs",
-      `<svg class="pairs" viewBox="0 0 ${s * 10} ${s * 10}" role="img" aria-label="${s} rows of a triangular attention map. Row one has one visible key, the last has ${s}."><defs><linearGradient id="fade" gradientUnits="userSpaceOnUse" x2="${s * 10}" y2="${s * 10}"><stop stop-color="#38bdf8"/><stop offset="1" stop-color="#42dfa9"/></linearGradient></defs>${rows}${grid}</svg>`,
-      `Each row is one query. Each lit square is a key it can see. Going from ${s} to ${2 * s} tokens grows the triangle by a factor of ${fmt(((2 * s + 1) * 2) / (s + 1))}.`,
-      pairs,
-    ];
-  },
-  cache(exponent, k) {
-    const heads = 2 ** exponent,
-      gib = (2 * 32 * heads * 128 * k * 1024 * 2) / 2 ** 30;
-    return [
-      fmt(gib) + " GiB",
-      bars(
-        [
-          ["32 KV heads", (gib * 32) / heads],
-          [heads + " KV heads", gib],
-        ],
-        "GiB",
-      ),
-      `At ${fmt(k * 1024)} positions, each KV head serves ${32 / heads} query ${heads === 32 ? "head" : "heads"}. You keep ${fmt((heads / 32) * 100)}% of the original cached values.`,
-      gib,
-    ];
-  },
-  window(k) {
-    const full = 30 * k * 1024,
-      kept = (25 + 5 * k) * 1024;
-    return [
-      fmt((100 * kept) / full) + "% retained",
-      bars(
-        [
-          ["All global", full],
-          ["Local + global", kept],
-        ],
-        "positions",
-      ),
-      `The five global layers keep ${fmt(5 * k * 1024)} positions in total. The other 25 keep ${fmt(25 * 1024)} between them. At longer contexts the retained share approaches one sixth.`,
-      kept,
-    ];
-  },
-  rollouts(n, l) {
-    const tokens = 128 * n * l;
-    return [
-      fmt(tokens) + " tokens",
-      bars(
-        [
-          ["Budget", 500000],
-          ["Generated", tokens],
-        ],
-        "tokens",
-      ),
-      `${fmt(128 * n)} answers take you ${fmt(Math.abs(tokens - 500000))} tokens ${tokens > 500000 ? "over" : "under"} budget. At this length you can afford ${Math.floor(500000 / (128 * l))} complete attempts per problem.`,
-      tokens,
-    ];
-  },
-  odds(n, p) {
-    const chance = (1 - (1 - p / 100) ** n) * 100;
-    return [
-      fmt(chance, 3) + "% success",
-      bars(
-        [
-          ["One attempt", p],
-          ["At least one success", chance],
-          ["All attempts miss", 100 - chance],
-        ],
-        "%",
-        100,
-      ),
-      `One more attempt adds ${fmt(((100 - chance) * p) / 100, 3)} percentage points, rounded to three decimals. If every answer repeats the first one exactly, the chance stays at ${p}%.`,
-      chance,
-    ];
-  },
-  adapter(r) {
-    const train = 2 * 4096 * r;
-    return [
-      fmt(train) + " weights",
-      bars(
-        [
-          ["Full projection", 4096 ** 2],
-          ["Adapter only", train],
-        ],
-        "weights",
-      ),
-      `The adapter has ${fmt((100 * train) / 4096 ** 2, 3)}% as many weights as the full projection. In 16-bit storage the adapter alone occupies ${fmt((2 * train) / 1024)} KiB.`,
-      train,
-    ];
-  },
-};
-for (const lab of document.querySelectorAll(".lab")) {
-  const fields = [...lab.querySelectorAll("input")];
-  function update() {
-    fields.forEach((field) => {
-      field.parentElement.querySelector("output").textContent = fmt(field.valueAsNumber) + field.dataset.unit;
+/* Interactive SVG lab engine for Open Pretraining · By the Numbers.
+   Zero dependencies; responsive ResizeObserver redraws across all viewports. */
+(() => {
+  const fmt = (n, d = 2) =>
+    Number(n).toLocaleString("en-US", {
+      maximumFractionDigits: d,
+      minimumFractionDigits: d === 0 ? 0 : undefined,
     });
-    const [n, graphic, text, value] = examples[lab.id](...fields.map((field) => field.valueAsNumber));
-    lab.querySelector(".readout").textContent = n;
-    lab.querySelector(".readout").dataset.value = value;
-    lab.querySelector(".figure").innerHTML = graphic;
-    lab.querySelector(".insight").textContent = text;
+  const fmtFix = (n, d = 1) =>
+    Number(n).toLocaleString("en-US", {
+      maximumFractionDigits: d,
+      minimumFractionDigits: d,
+    });
+  const fmtUsd = (d) =>
+    d >= 1e6
+      ? "$" + (d / 1e6).toFixed(d < 1e7 ? 2 : 1) + "M"
+      : d >= 1e3
+        ? "$" + fmt(d / 1e3, 1) + "k"
+        : "$" + fmt(d, d < 10 ? 2 : 0);
+  const esc = (s) =>
+    String(s).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]);
+  const kvHtml = (rows) =>
+    rows.map(([k, v]) => `<div><dt>${k}</dt><dd>${v}</dd></div>`).join("");
+  const pth = (pts, X, Y) =>
+    pts.map((p, i) => (i ? "L" : "M") + X(p[0]).toFixed(1) + "," + Y(p[1]).toFixed(1)).join("");
+
+  function chart(svg, o) {
+    const W = svg.clientWidth || 460;
+    const H = svg.clientHeight || 248;
+    const m = { l: o.ml ?? 50, r: o.mr ?? 16, t: o.mt ?? 20, b: o.mb ?? 30 };
+    const X = (x) => m.l + ((x - o.x0) / (o.x1 - o.x0)) * (W - m.l - m.r);
+    const Y = (y) => H - m.b - ((y - o.y0) / (o.y1 - o.y0)) * (H - m.t - m.b);
+    let s = "";
+    for (const v of o.yt || []) {
+      const y = Y(v).toFixed(1);
+      s += `<line class="g" x1="${m.l}" x2="${W - m.r}" y1="${y}" y2="${y}"/>`;
+      s += `<text x="${m.l - 6}" y="${+y + 4}" text-anchor="end">${o.yl ? o.yl(v) : v}</text>`;
+    }
+    for (const v of o.xt || []) {
+      const x = X(v);
+      const a = x > W - m.r - 18 ? "end" : x < m.l + 14 ? "start" : "middle";
+      s += `<text x="${x.toFixed(1)}" y="${H - m.b + 18}" text-anchor="${a}">${o.xl ? o.xl(v) : v}</text>`;
+    }
+    return { W, H, X, Y, m, s, narrow: W < 390 };
   }
-  lab.addEventListener("input", update);
-  lab.querySelector(".try").onclick = () => {
-    fields.forEach((f) => {
-      f.value = f.dataset.try;
-    });
-    update();
+
+  /* =====================================================================
+     1. OPENING MICRO-LABS
+     ===================================================================== */
+  const OPENINGS = {
+    pretraining: [
+      ["20B", "20 / param", "The Chinchilla-balanced plan: 1B weights reading 20B tokens on 1.2 × 10²⁰ FLOPs."],
+      ["10B", "5 / param", "Doubling to 2B cuts the reading list in half—and quarters tokens per parameter!"],
+      ["5B", "1.25 / param", "Quadrupling to 4B leaves only 5B tokens: severely undertrained at fixed compute."],
+    ],
+    optimizers: [
+      ["2.0 GB", "+10.0 GB free", "Inference only keeps BF16 weights (2 B/param). Plenty of room on a 12 GB GPU."],
+      ["16.0 GB", "−4.0 GB (OOM!)", "AdamW adds gradients + FP32 master + m + v (16 B/param). You OOM before a single activation."],
+      ["13.2 GB", "−1.2 GB (OOM!)", "Moving 70% of weights to Muon drops 2.8 GB of second moments—still tight without sharding."],
+    ],
+    tokenizers: [
+      ["2.0 GB", "50,303", "Every GPT-2 padded ID fits cleanly in uint16 (2 bytes per token × 10⁹ tokens)."],
+      ["2.0 GB", "65,535", "Exact uint16 ceiling: 65,536 zero-based entries (0..65,535) still use 2 bytes/token."],
+      ["4.0 GB", "65,536", "One extra entry overflows uint16! Promoting to uint32 doubles the entire shard overnight."],
+    ],
+    "attention-and-kernels": [
+      ["33.6M", "1.00 GiB", "At 8,192 tokens, causal attention scores 33.6M pairs/head while 32 layers of GQA-4 cache 1.00 GiB."],
+      ["134.2M", "2.00 GiB", "Doubling to 16,384 tokens quadruples causal pairs (4.0×) while only doubling the KV cache (2.0×)."],
+      ["536.9M", "4.00 GiB", "At 32,768 tokens, causal work is 16× higher than 8K, while KV memory grew 4×."],
+    ],
+    "post-training-and-personal-llms": [
+      ["25.0%", "65,536 tok", "One attempt per problem solves 1 in 4—cheap to generate, low coverage."],
+      ["68.4%", "262,144 tok", "Four independent attempts lift oracle coverage to 68.4% at 4× the rollout tokens."],
+      ["90.0%", "524,288 tok", "Eight attempts reach 90% coverage—if and only if your verifier can spot the right trace."],
+    ],
   };
-  lab.querySelector(".reset").onclick = () => {
-    fields.forEach((f) => {
-      f.value = f.defaultValue;
-    });
-    update();
+
+  for (const el of document.querySelectorAll("[data-opening]")) {
+    const data = OPENINGS[el.dataset.opening];
+    if (!data) continue;
+    const btns = [...el.querySelectorAll("[data-open-idx]")];
+    const render = (idx) => {
+      btns.forEach((b, i) => b.setAttribute("aria-pressed", i === idx ? "true" : "false"));
+      const [v1, v2, story] = data[idx];
+      el.querySelector(".op-v1").textContent = v1;
+      el.querySelector(".op-v2").textContent = v2;
+      el.querySelector(".op-story").textContent = story;
+    };
+    btns.forEach((b, i) => (b.onclick = () => render(i)));
+    render(0);
+  }
+
+  /* =====================================================================
+     2. BLUEPRINT INTERACTIVE HERO SIMULATORS
+     ===================================================================== */
+  const HEROES = {
+    pretraining(el, state) {
+      const RUNS = {
+        chinchilla1b: { nm: "Chinchilla 1B", short: "1B × 20B", act: 1e9, tok: 20e9 },
+        smollm2: { nm: "SmolLM2 1.7B", short: "1.7B × 11T", act: 1.7e9, tok: 11e12 },
+        llama8b: { nm: "Llama 3 8B", short: "8B × 15.6T", act: 8e9, tok: 15.6e12 },
+        dsv3: { nm: "DeepSeek-V3 MoE", short: "37B × 14.8T", act: 37e9, tok: 14.8e12 },
+      };
+      const GPUS = {
+        h100_bf16: { nm: "H100 BF16", tf: 989, rate: 2.5 },
+        h100_fp8: { nm: "H100 FP8", tf: 1979, rate: 2.5 },
+        b200_bf16: { nm: "B200 BF16", tf: 2250, rate: 4.5 },
+        b200_fp8: { nm: "B200 FP8", tf: 4500, rate: 4.5 },
+      };
+      const r = RUNS[state.run];
+      const g = GPUS[state.gpu];
+      const gpus = Number(state.cluster);
+      const mfu = state.slider / 100;
+      const calc = (rk) => {
+        const rr = RUNS[rk];
+        const flops = 6 * rr.act * rr.tok;
+        const hrs = flops / (g.tf * 1e12 * mfu * 3600);
+        const days = hrs / gpus / 24;
+        const usd = hrs * g.rate;
+        return { flops, hrs, days, usd, ratio: rr.tok / rr.act };
+      };
+      const cur = calc(state.run);
+      const timeTxt =
+        cur.days < 1
+          ? fmtFix(cur.days * 24, 1) + " hours"
+          : cur.days < 100
+            ? fmtFix(cur.days, 1) + " days"
+            : fmt(cur.days, 0) + " days";
+
+      el.querySelector(".hero-big").textContent = fmtUsd(cur.usd);
+      el.querySelector(".hero-lab-caption").textContent =
+        `${timeTxt} on ${fmt(gpus, 0)}× ${g.nm} (${fmt(cur.hrs, cur.hrs < 100 ? 1 : 0)} GPU-hrs at ${state.slider}% MFU)`;
+      el.querySelector(".hero-sub").textContent =
+        `${r.nm} performs ${(cur.flops / 1e21).toFixed(cur.flops < 1e21 ? 3 : 1)} × 10²¹ FLOPs (${fmt(cur.ratio, 0)} tokens/active param). At ${state.slider}% MFU, each ${g.nm} sustains ${fmt(g.tf * mfu, 0)} TF/s.`;
+
+      const svg = el.querySelector(".hero-svg");
+      const W = svg.clientWidth || 520,
+        narrow = W < 440,
+        px = narrow ? 10 : 16,
+        bw = W - px * 2;
+      let s = "";
+      s += `<text x="${px}" y="18" style="fill:#7dd3fc;stroke:none;font:600 ${narrow ? 9.5 : 11}px ui-monospace,monospace">${r.nm.toUpperCase()} &middot; ${g.nm.toUpperCase()}</text>`;
+      s += `<text x="${W - px}" y="18" text-anchor="end" style="fill:#42dfa9;stroke:none;font:600 ${narrow ? 9.5 : 11}px ui-monospace,monospace">${(cur.flops / 1e21).toFixed(cur.flops < 1e21 ? 3 : 1)} ZFLOPs</text>`;
+
+      // Bar 1: 6ND Forward vs Backward split
+      const y1 = 48,
+        bh = 34;
+      s += `<text x="${px}" y="${y1 - 8}" style="fill:#d6e2f2;stroke:none;font:600 ${narrow ? 10.5 : 12}px Manrope,sans-serif">1. Compute split (C ≈ 6 N_active D)</text>`;
+      s += `<text x="${W - px}" y="${y1 - 8}" text-anchor="end" style="fill:#38bdf8;stroke:none;font:600 ${narrow ? 10.5 : 11.5}px ui-monospace,monospace">33% fwd / 67% bwd</text>`;
+      const fwdW = bw / 3;
+      s += `<rect x="${px}" y="${y1}" width="${fwdW.toFixed(1)}" height="${bh}" rx="6" fill="#38bdf8"/>`;
+      s += `<rect x="${(px + fwdW + 3).toFixed(1)}" y="${y1}" width="${(bw - fwdW - 3).toFixed(1)}" height="${bh}" rx="6" fill="#42dfa9"/>`;
+      s += `<text x="${(px + fwdW / 2).toFixed(1)}" y="${y1 + 21}" text-anchor="middle" style="fill:#06131f;stroke:none;font:700 11px ui-monospace,monospace">2ND FWD</text>`;
+      s += `<text x="${(px + fwdW + (bw - fwdW) / 2).toFixed(1)}" y="${y1 + 21}" text-anchor="middle" style="fill:#061816;stroke:none;font:700 11px ui-monospace,monospace">4ND BACKWARD</text>`;
+
+      // Bar 2: Sustained MFU vs Hardware Peak
+      const y2 = 122;
+      const mfuW = (state.slider / 100) * bw;
+      s += `<text x="${px}" y="${y2 - 8}" style="fill:#d6e2f2;stroke:none;font:600 ${narrow ? 10.5 : 12}px Manrope,sans-serif">2. Sustained MFU (${fmt(g.tf * mfu, 0)} of ${fmt(g.tf, 0)} TF peak)</text>`;
+      s += `<text x="${W - px}" y="${y2 - 8}" text-anchor="end" style="fill:#f5a65b;stroke:none;font:600 ${narrow ? 10.5 : 11.5}px ui-monospace,monospace">${state.slider}% MFU</text>`;
+      s += `<rect x="${px}" y="${y2}" width="${bw.toFixed(1)}" height="${bh}" rx="6" fill="#172438" stroke="#2c4466"/>`;
+      s += `<rect x="${px}" y="${y2}" width="${mfuW.toFixed(1)}" height="${bh}" rx="6" fill="#f5a65b"/>`;
+      s += `<text x="${(px + mfuW / 2).toFixed(1)}" y="${y2 + 21}" text-anchor="middle" style="fill:#08101a;stroke:none;font:700 11px ui-monospace,monospace">${state.slider}% USEFUL</text>`;
+      if (bw - mfuW > 80) {
+        s += `<text x="${(px + mfuW + (bw - mfuW) / 2).toFixed(1)}" y="${y2 + 21}" text-anchor="middle" style="fill:#8ea4c4;stroke:none;font:600 10.5px ui-monospace,monospace">${100 - state.slider}% COMM / STALLS</text>`;
+      }
+
+      // Bottom strip: 4 open runs compared
+      const y3 = 198,
+        gap = narrow ? 5 : 8,
+        cw = (bw - gap * 3) / 4;
+      s += `<text x="${px}" y="${y3 - 8}" style="fill:#96abc7;stroke:none;font:600 ${narrow ? 9.2 : 10.5}px ui-monospace,monospace">ALL 4 RUNS AT ${state.slider}% MFU ON ${fmt(gpus, 0)}× ${g.nm.toUpperCase()}</text>`;
+      ["chinchilla1b", "smollm2", "llama8b", "dsv3"].forEach((rk, i) => {
+        const cm = calc(rk);
+        const cx = px + i * (cw + gap);
+        const sel = rk === state.run;
+        s += `<rect x="${cx.toFixed(1)}" y="${y3}" width="${cw.toFixed(1)}" height="70" rx="7" fill="${sel ? "#182c47" : "#0d1624"}" stroke="${sel ? "#38bdf8" : "#22344f"}" stroke-width="${sel ? 1.8 : 1}"/>`;
+        const pad = narrow ? 5 : 8;
+        const tStr = cm.days < 1 ? fmtFix(cm.days * 24, 1) + "h" : fmt(cm.days, cm.days < 10 ? 1 : 0) + "d";
+        s += `<text x="${(cx + pad).toFixed(1)}" y="${y3 + 18}" style="fill:${sel ? "#fff" : "#a8b9d4"};stroke:none;font:600 ${narrow ? 9 : 10.5}px ui-monospace,monospace">${RUNS[rk].short}</text>`;
+        s += `<text x="${(cx + pad).toFixed(1)}" y="${y3 + 39}" style="fill:#f5a65b;stroke:none;font:700 ${narrow ? 11 : 13}px ui-monospace,monospace">${fmtUsd(cm.usd)}</text>`;
+        s += `<text x="${(cx + pad).toFixed(1)}" y="${y3 + 58}" style="fill:#42dfa9;stroke:none;font:600 ${narrow ? 9 : 10.5}px ui-monospace,monospace">${tStr} &middot; ${fmt(cm.ratio, 0)}×</text>`;
+      });
+      svg.innerHTML = s;
+    },
+
+    optimizers(el, state) {
+      const OPTS = {
+        adamw: { nm: "AdamW", wg: 4, mast: 4, m1: 4, m2: 4, note: "2B BF16 w + 2B grad + 4B FP32 master + 4B m + 4B v." },
+        muon: { nm: "Muon Hybrid", wg: 4, mast: 4, m1: 4, m2: 0.4, note: "90% 2D hidden matrices drop v; 10% emb/norms keep AdamW." },
+        lion: { nm: "Lion", wg: 4, mast: 4, m1: 4, m2: 0, note: "Sign-based single momentum buffer (12 B/param)." },
+        soap: { nm: "SOAP", wg: 4, mast: 4, m1: 4, m2: 5, note: "Adam moments plus Shampoo L/R eigenbasis preconditioners (~17 B/p)." },
+        fp8: { nm: "FP8 Moments", wg: 4, mast: 4, m1: 1, m2: 1, note: "Quantizes m and v to 8-bit (~10 B/param total static state)." },
+      };
+      const opt = OPTS[state.opt];
+      const N = Number(state.size);
+      const gpus = state.slider;
+      const bpp = opt.wg + opt.mast + opt.m1 + opt.m2;
+      const totGb = N * bpp;
+      const perGpu = totGb / gpus;
+      const min80 = Math.ceil(totGb / 64);
+
+      el.querySelector(".hero-big").textContent = `${fmtFix(totGb, 1)} GB`;
+      el.querySelector(".hero-lab-caption").textContent =
+        `${fmtFix(bpp, 1)} bytes/param static state · ${fmtFix(perGpu, 1)} GB/GPU across ${gpus} FSDP ranks`;
+      el.querySelector(".hero-sub").textContent =
+        `${opt.nm} on a ${N}B model needs ${fmtFix(totGb, 1)} GB before activations (at least ${min80}× 80 GB GPU${min80 === 1 ? "" : "s"} leaving 20% headroom). ${opt.note}`;
+
+      const svg = el.querySelector(".hero-svg");
+      const W = svg.clientWidth || 520,
+        narrow = W < 440,
+        px = narrow ? 10 : 16,
+        bw = W - px * 2;
+      let s = "";
+      s += `<text x="${px}" y="18" style="fill:#7dd3fc;stroke:none;font:600 ${narrow ? 9.5 : 11}px ui-monospace,monospace">${opt.nm.toUpperCase()} &middot; ${N}B MODEL &middot; ${gpus}× FSDP</text>`;
+      s += `<text x="${W - px}" y="18" text-anchor="end" style="fill:${perGpu > 64 ? "#f26d7d" : "#42dfa9"};stroke:none;font:600 ${narrow ? 9.5 : 11}px ui-monospace,monospace">${perGpu > 64 ? "TIGHT ON 80 GB" : "FITS 80 GB H100"}</text>`;
+
+      // Bar 1: Byte-by-byte slab out of 18 B/param
+      const y1 = 48,
+        bh = 36,
+        maxB = 18;
+      s += `<text x="${px}" y="${y1 - 8}" style="fill:#d6e2f2;stroke:none;font:600 ${narrow ? 10.5 : 12}px Manrope,sans-serif">1. Static bytes per parameter (${fmtFix(bpp, 1)} B)</text>`;
+      s += `<rect x="${px}" y="${y1}" width="${bw.toFixed(1)}" height="${bh}" rx="6" fill="#141f31" stroke="#283d5c"/>`;
+      let xOff = px;
+      [
+        [opt.wg, "#38bdf8", "W+G"],
+        [opt.mast, "#b4a0ff", "FP32"],
+        [opt.m1, "#42dfa9", "m"],
+        [opt.m2, "#f5a65b", "v"],
+      ].forEach(([val, col, lbl]) => {
+        if (val <= 0) return;
+        const sw = (val / maxB) * bw;
+        s += `<rect x="${xOff.toFixed(1)}" y="${y1}" width="${Math.max(3, sw - 1.5).toFixed(1)}" height="${bh}" rx="4" fill="${col}"/>`;
+        if (sw > 30) {
+          s += `<text x="${(xOff + sw / 2).toFixed(1)}" y="${y1 + 22}" text-anchor="middle" style="fill:#06121b;stroke:none;font:700 10.5px ui-monospace,monospace">${lbl} ${val}B</text>`;
+        }
+        xOff += sw;
+      });
+
+      // Bar 2: Per-GPU FSDP static footprint vs 80 GB H100
+      const y2 = 122;
+      const cap = Math.max(80, perGpu * 1.12);
+      const fillW = (perGpu / cap) * bw;
+      const wallX = px + (80 / cap) * bw;
+      s += `<text x="${px}" y="${y2 - 8}" style="fill:#d6e2f2;stroke:none;font:600 ${narrow ? 10.5 : 12}px Manrope,sans-serif">2. Static VRAM per GPU (${gpus}-way FSDP) vs. 80 GB H100</text>`;
+      s += `<text x="${W - px}" y="${y2 - 8}" text-anchor="end" style="fill:${perGpu > 80 ? "#f26d7d" : "#42dfa9"};stroke:none;font:600 ${narrow ? 10.5 : 11.5}px ui-monospace,monospace">${fmtFix(perGpu, 1)} / 80 GB</text>`;
+      s += `<rect x="${px}" y="${y2}" width="${bw.toFixed(1)}" height="${bh}" rx="6" fill="#141f31" stroke="#283d5c"/>`;
+      s += `<rect x="${px}" y="${y2}" width="${Math.min(bw, fillW).toFixed(1)}" height="${bh}" rx="6" fill="${perGpu > 80 ? "#f26d7d" : "#42dfa9"}"/>`;
+      s += `<line x1="${wallX.toFixed(1)}" x2="${wallX.toFixed(1)}" y1="${y2 - 5}" y2="${y2 + bh + 5}" stroke="#f5a65b" stroke-width="2" stroke-dasharray="3 2"/>`;
+      s += `<text x="${Math.min(W - px, wallX + 4).toFixed(1)}" y="${y2 + bh + 15}" text-anchor="${wallX > W - 80 ? "end" : "start"}" style="fill:#f5a65b;stroke:none;font:600 10px ui-monospace,monospace">80 GB H100</text>`;
+
+      // Bottom strip: compare 4 optimizers
+      const y3 = 198,
+        gap = narrow ? 5 : 8,
+        cw = (bw - gap * 3) / 4;
+      s += `<text x="${px}" y="${y3 - 8}" style="fill:#96abc7;stroke:none;font:600 ${narrow ? 9.2 : 10.5}px ui-monospace,monospace">COMPARE OPTIMIZERS ON ${N}B MODEL</text>`;
+      ["adamw", "muon", "soap", "fp8"].forEach((k, i) => {
+        const o = OPTS[k];
+        const b = o.wg + o.mast + o.m1 + o.m2;
+        const cx = px + i * (cw + gap);
+        const sel = k === state.opt;
+        s += `<rect x="${cx.toFixed(1)}" y="${y3}" width="${cw.toFixed(1)}" height="70" rx="7" fill="${sel ? "#182c47" : "#0d1624"}" stroke="${sel ? "#38bdf8" : "#22344f"}" stroke-width="${sel ? 1.8 : 1}"/>`;
+        const pad = narrow ? 5 : 8;
+        s += `<text x="${(cx + pad).toFixed(1)}" y="${y3 + 18}" style="fill:${sel ? "#fff" : "#a8b9d4"};stroke:none;font:600 ${narrow ? 9 : 10.5}px ui-monospace,monospace">${o.nm}</text>`;
+        s += `<text x="${(cx + pad).toFixed(1)}" y="${y3 + 39}" style="fill:#42dfa9;stroke:none;font:700 ${narrow ? 11 : 13}px ui-monospace,monospace">${fmtFix(b * N, 0)} GB</text>`;
+        s += `<text x="${(cx + pad).toFixed(1)}" y="${y3 + 58}" style="fill:#f5a65b;stroke:none;font:600 ${narrow ? 9 : 10.5}px ui-monospace,monospace">${fmtFix(b, 1)} B/param</text>`;
+      });
+      svg.innerHTML = s;
+    },
+
+    tokenizers(el, state) {
+      const SAMPLES = {
+        prose: {
+          text: "In order to scale open pretraining, teams filter noisy web text.",
+          bytes: 64,
+          bpe50: ["In", " order", " to", " scale", " open", " pre", "train", "ing", ",", " teams", " filter", " nois", "y", " web", " text", "."],
+          bpe128: ["In", " order", " to", " scale", " open", " pretraining", ",", " teams", " filter", " noisy", " web", " text", "."],
+          superbpe: ["In order to", " scale", " open pretraining", ",", " teams filter", " noisy web", " text."],
+          blt: ["In order ", "to scale ", "open ", "pretraining, ", "teams ", "filter ", "noisy ", "web text."],
+        },
+        code: {
+          text: "for i in range(65536): loss += cross_entropy(logits[i], y[i])",
+          bytes: 61,
+          bpe50: ["for", " i", " in", " range", "(", "655", "36", "):", " loss", " +=", " cross", "_", "ent", "ropy", "(", "log", "its", "[", "i", "],", " y", "[", "i", "])"],
+          bpe128: ["for", " i", " in", " range", "(", "655", "36", "):", " loss", " +=", " cross", "_entropy", "(", "logits", "[", "i", "],", " y", "[", "i", "])"],
+          superbpe: ["for i in range(", "65536", "):", " loss +=", " cross_entropy(", "logits[i],", " y[i])"],
+          blt: ["for i in range(", "65", "536", "): ", "loss += ", "cross_entropy(", "logits", "[i], ", "y[i])"],
+        },
+        math: {
+          text: "C = 6 * 37,000,000,000 * 14.8e12 = 3.2856e24 FLOPs",
+          bytes: 50,
+          bpe50: ["C", " =", " 6", " *", " 37", ",", "000", ",", "000", ",", "000", " *", " 14", ".", "8", "e", "12", " =", " 3", ".", "285", "6", "e", "24", " FL", "OP", "s"],
+          bpe128: ["C", " =", " 6", " *", " 37", ",", "000", ",", "000", ",", "000", " *", " 14", ".", "8", "e", "12", " =", " 3", ".", "285", "6", "e", "24", " FLOPs"],
+          superbpe: ["C = 6 *", " 37,000,000,000", " * 14.8e12", " = 3.2856", "e24 FLOPs"],
+          blt: ["C = ", "6 * ", "37,", "000,000,000 ", "* 14.", "8e12 = ", "3.28", "56e24 ", "FLOPs"],
+        },
+        multi: {
+          text: "Open weights · オープンウェイト · 开放权重",
+          bytes: 56,
+          bpe50: ["Open", " weights", " ·", " オ", "ー", "プ", "ン", "ウ", "ェ", "イ", "ト", " ·", " 开", "放", "权", "重", "(×2 byte splits)"],
+          bpe128: ["Open", " weights", " ·", " オープン", "ウェイト", " ·", " 开放", "权重"],
+          superbpe: ["Open weights", " · ", "オープンウェイト", " · ", "开放权重"],
+          blt: ["Open weights ", "· ", "オープン", "ウェイト ", "· ", "开放", "权重"],
+        },
+      };
+      const smp = SAMPLES[state.sample];
+      const pieces =
+        state.scheme === "bytes" ? Array.from(smp.text) : smp[state.scheme];
+      const count = state.scheme === "bytes" ? smp.bytes : pieces.length;
+      const baseCount = smp.bpe50.length;
+      const bpt = smp.bytes / count;
+      const attnPct = Math.pow(count / baseCount, 2) * 100;
+
+      el.querySelector(".hero-big").textContent = `${count} pieces`;
+      el.querySelector(".hero-lab-caption").textContent =
+        `${fmtFix(bpt, 2)} bytes/piece · ${fmt(attnPct, attnPct < 10 ? 1 : 0)}% of 50k BPE quadratic attention FLOPs`;
+      el.querySelector(".hero-sub").textContent =
+        `Input holds ${smp.bytes} UTF-8 bytes. Compared with 50k BPE (${baseCount} tokens), this scheme emits ${count} sequence positions—scaling self-attention cost by (${count}/${baseCount})² = ${fmtFix(attnPct / 100, 2)}×.`;
+
+      const svg = el.querySelector(".hero-svg");
+      const W = svg.clientWidth || 520,
+        narrow = W < 440,
+        px = narrow ? 10 : 16,
+        bw = W - px * 2;
+      let s = "";
+      s += `<text x="${px}" y="18" style="fill:#7dd3fc;stroke:none;font:600 ${narrow ? 9.5 : 11}px ui-monospace,monospace">${state.sample.toUpperCase()} (${smp.bytes} UTF-8 BYTES)</text>`;
+      s += `<text x="${W - px}" y="18" text-anchor="end" style="fill:#42dfa9;stroke:none;font:600 ${narrow ? 9.5 : 11}px ui-monospace,monospace">${fmtFix(bpt, 2)} B/PIECE</text>`;
+
+      const schemes = [
+        ["bytes", "Raw UTF-8 bytes", smp.bytes],
+        ["bpe50", "50k BPE", smp.bpe50.length],
+        ["bpe128", "128k BPE", smp.bpe128.length],
+        ["superbpe", "SuperBPE 200k", smp.superbpe.length],
+        ["blt", "BLT Patches", smp.blt.length],
+      ];
+      const maxC = smp.bytes;
+      schemes.forEach(([k, lbl, c], i) => {
+        const y = 42 + i * 48;
+        const sel = k === state.scheme;
+        const wBar = Math.max(8, (c / maxC) * (bw * 0.72));
+        const aRatio = Math.pow(c / baseCount, 2);
+        s += `<text x="${px}" y="${y}" style="fill:${sel ? "#ffffff" : "#9eb2cc"};stroke:none;font:${sel ? 700 : 500} ${narrow ? 10.5 : 11.5}px Manrope,sans-serif">${lbl}</text>`;
+        s += `<text x="${W - px}" y="${y}" text-anchor="end" style="fill:${sel ? "#f5a65b" : "#8fa4c2"};stroke:none;font:600 ${narrow ? 10 : 11}px ui-monospace,monospace">${c} pos &middot; ${aRatio < 10 ? fmtFix(aRatio, 2) : fmt(aRatio, 0)}× L²</text>`;
+        s += `<rect x="${px}" y="${y + 6}" width="${bw.toFixed(1)}" height="18" rx="4" fill="#131e30"/>`;
+        s += `<rect x="${px}" y="${y + 6}" width="${wBar.toFixed(1)}" height="18" rx="4" fill="${sel ? "#42dfa9" : "#38bdf8"}" opacity="${sel ? 1 : 0.45}"/>`;
+      });
+      svg.innerHTML = s;
+
+      const chipsEl = el.querySelector(".hero-chips");
+      const palette = ["#38bdf8", "#42dfa9", "#f5a65b", "#b4a0ff"];
+      const shown = pieces.slice(0, 36);
+      chipsEl.innerHTML =
+        shown
+          .map(
+            (tok, i) =>
+              `<span style="background:${palette[i % palette.length]}">${esc(tok.replace(/ /g, "·"))}</span>`,
+          )
+          .join("") + (pieces.length > 36 ? `<span style="background:#2a3a52;color:#dbe7f7">+${pieces.length - 36} more</span>` : "");
+    },
+
+    "attention-and-kernels"(el, state) {
+      const GENS = {
+        std: { nm: "Standard Attn (A100)", gpu: "A100", peak: 312, speed: 45, tiled: false, note: "Writes S×S scores to HBM; memory-bandwidth starved." },
+        fa1: { nm: "FlashAttention-1 (A100)", gpu: "A100", peak: 312, speed: 130, tiled: true, note: "Online softmax in SRAM cuts HBM attention traffic to O(S)." },
+        fa2: { nm: "FlashAttention-2 (A100)", gpu: "A100", peak: 312, speed: 220, tiled: true, note: "Sequence-length parallelism and better warp partitioning (~70% peak)." },
+        fa3: { nm: "FlashAttention-3 (H100)", gpu: "H100", peak: 989, speed: 740, tiled: true, note: "Hopper TMA async copy + warp specialization (75% BF16 peak; 1.2 PF FP8)." },
+        fa4: { nm: "FlashAttention-4 (B200)", gpu: "B200", peak: 2250, speed: 1613, tiled: true, note: "Blackwell TMEM async pipelines solve softmax bottleneck (71% BF16 peak)." },
+      };
+      const cur = GENS[state.gen];
+      const S = state.slider * 1024;
+      const util = (cur.speed / cur.peak) * 100;
+      const stdGib = (32 * S * S * 2) / 2 ** 30;
+      const faGib = (32 * S * 128 * 2 * 2) / 2 ** 30;
+      const activeMem = cur.tiled ? faGib : stdGib;
+
+      el.querySelector(".hero-big").textContent = `${fmt(cur.speed, 0)} TF/s`;
+      el.querySelector(".hero-lab-caption").textContent =
+        `${fmtFix(util, 0)}% of ${cur.gpu} BF16 peak · HBM score buffer @ ${state.slider}K: ${activeMem >= 1 ? fmtFix(activeMem, 1) + " GiB" : fmtFix(activeMem * 1024, 0) + " MiB"}`;
+      el.querySelector(".hero-sub").textContent =
+        `${cur.nm}: ${cur.note} At S = ${fmt(S, 0)}, naive O(S²) scores need ${fmtFix(stdGib, 1)} GiB vs. ${fmtFix(faGib * 1024, 0)} MiB tiled.`;
+
+      const svg = el.querySelector(".hero-svg");
+      const W = svg.clientWidth || 520,
+        narrow = W < 440,
+        px = narrow ? 10 : 16,
+        bw = W - px * 2;
+      let s = "";
+      s += `<text x="${px}" y="18" style="fill:#7dd3fc;stroke:none;font:600 ${narrow ? 9.5 : 11}px ui-monospace,monospace">${cur.nm.toUpperCase()} &middot; S = ${state.slider}K</text>`;
+      s += `<text x="${W - px}" y="18" text-anchor="end" style="fill:${cur.tiled ? "#42dfa9" : "#f26d7d"};stroke:none;font:600 ${narrow ? 9.5 : 11}px ui-monospace,monospace">${cur.tiled ? "O(S) SRAM TILED" : "O(S²) HBM WALL"}</text>`;
+
+      // Bar 1: Achieved TFLOPs vs GPU peak
+      const y1 = 48,
+        bh = 34;
+      const uW = (util / 100) * bw;
+      s += `<text x="${px}" y="${y1 - 8}" style="fill:#d6e2f2;stroke:none;font:600 ${narrow ? 10.5 : 12}px Manrope,sans-serif">1. Achieved BF16 speed vs. ${cur.gpu} peak (${fmt(cur.peak, 0)} TF/s)</text>`;
+      s += `<text x="${W - px}" y="${y1 - 8}" text-anchor="end" style="fill:#42dfa9;stroke:none;font:600 ${narrow ? 10.5 : 11.5}px ui-monospace,monospace">${fmtFix(util, 0)}% peak</text>`;
+      s += `<rect x="${px}" y="${y1}" width="${bw.toFixed(1)}" height="${bh}" rx="6" fill="#141f31" stroke="#283d5c"/>`;
+      s += `<rect x="${px}" y="${y1}" width="${Math.max(6, uW).toFixed(1)}" height="${bh}" rx="6" fill="${cur.tiled ? "#42dfa9" : "#f26d7d"}"/>`;
+      s += `<text x="${(px + 10).toFixed(1)}" y="${y1 + 21}" style="fill:#06141a;stroke:none;font:700 11px ui-monospace,monospace">${fmt(cur.speed, 0)} TF/s</text>`;
+
+      // Bar 2: HBM Score Matrix Memory (log scale 0.01 GiB -> 256 GiB)
+      const y2 = 122;
+      const logW = (gib) => Math.max(8, ((Math.log10(Math.max(0.01, gib)) + 2) / 4.5) * bw);
+      s += `<text x="${px}" y="${y2 - 8}" style="fill:#d6e2f2;stroke:none;font:600 ${narrow ? 10.5 : 12}px Manrope,sans-serif">2. Attention HBM memory @ ${state.slider}K (log scale: 32 heads, BF16)</text>`;
+      s += `<rect x="${px}" y="${y2}" width="${bw.toFixed(1)}" height="16" rx="4" fill="#141f31"/>`;
+      s += `<rect x="${px}" y="${y2}" width="${Math.min(bw, logW(stdGib)).toFixed(1)}" height="16" rx="4" fill="#f26d7d"/>`;
+      s += `<text x="${W - px}" y="${y2 + 12}" text-anchor="end" style="fill:#ffbfc7;stroke:none;font:600 10px ui-monospace,monospace">Naive O(S²): ${fmtFix(stdGib, 1)} GiB</text>`;
+      s += `<rect x="${px}" y="${y2 + 22}" width="${bw.toFixed(1)}" height="16" rx="4" fill="#141f31"/>`;
+      s += `<rect x="${px}" y="${y2 + 22}" width="${Math.min(bw, logW(faGib)).toFixed(1)}" height="16" rx="4" fill="#38bdf8"/>`;
+      s += `<text x="${W - px}" y="${y2 + 34}" text-anchor="end" style="fill:#bce8ff;stroke:none;font:600 10px ui-monospace,monospace">Flash O(S): ${fmtFix(faGib * 1024, 0)} MiB</text>`;
+
+      // Bottom strip: FA1 -> FA4
+      const y3 = 198,
+        gap = narrow ? 5 : 8,
+        cw = (bw - gap * 3) / 4;
+      s += `<text x="${px}" y="${y3 - 8}" style="fill:#96abc7;stroke:none;font:600 ${narrow ? 9.2 : 10.5}px ui-monospace,monospace">FLASHATTENTION 1 → 4 SCALING (BF16 FORWARD)</text>`;
+      ["fa1", "fa2", "fa3", "fa4"].forEach((k, i) => {
+        const g = GENS[k];
+        const cx = px + i * (cw + gap);
+        const sel = k === state.gen;
+        s += `<rect x="${cx.toFixed(1)}" y="${y3}" width="${cw.toFixed(1)}" height="70" rx="7" fill="${sel ? "#182c47" : "#0d1624"}" stroke="${sel ? "#38bdf8" : "#22344f"}" stroke-width="${sel ? 1.8 : 1}"/>`;
+        const pad = narrow ? 5 : 8;
+        s += `<text x="${(cx + pad).toFixed(1)}" y="${y3 + 18}" style="fill:${sel ? "#fff" : "#a8b9d4"};stroke:none;font:600 ${narrow ? 9 : 10.5}px ui-monospace,monospace">FA-${i + 1} (${g.gpu})</text>`;
+        s += `<text x="${(cx + pad).toFixed(1)}" y="${y3 + 39}" style="fill:#42dfa9;stroke:none;font:700 ${narrow ? 11 : 13}px ui-monospace,monospace">${fmt(g.speed, 0)} TF</text>`;
+        s += `<text x="${(cx + pad).toFixed(1)}" y="${y3 + 58}" style="fill:#f5a65b;stroke:none;font:600 ${narrow ? 9 : 10.5}px ui-monospace,monospace">${Math.round((g.speed / g.peak) * 100)}% peak</text>`;
+      });
+      svg.innerHTML = s;
+    },
+
+    "post-training-and-personal-llms"(el, state) {
+      const STAGES = {
+        sft: { nm: "Full SFT", polB: 4, extraB: 0, optB: 12, usdPerK8b: 3.5, desc: "Policy weights + gradients + AdamW state; single forward/backward pass per trace." },
+        dpo: { nm: "DPO / KTO", polB: 4, extraB: 2, optB: 12, usdPerK8b: 6.0, desc: "Policy + frozen BF16 reference model; no reward model or rollouts." },
+        grpo: { nm: "GRPO / DAPO", polB: 4, extraB: 2, optB: 12, usdPerK8b: 140.0, desc: "Deletes Value Critic; heavy rollout generation (G=8–16 traces/prompt)." },
+        ppo: { nm: "Classic PPO", polB: 4, extraB: 18, optB: 12, usdPerK8b: 190.0, desc: "Four models in memory: Policy + Reference + Reward + trainable Value Critic." },
+        qlora: { nm: "QLoRA Personal", polB: 0.55, extraB: 0, optB: 0.08, usdPerK8b: 0.85, desc: "4-bit frozen NF4 base (0.5 B/p) + rank-16 trainable adapters (<1% weights)." },
+      };
+      const st = STAGES[state.stage];
+      const N = Number(state.scale);
+      const kEx = state.slider;
+      const calc = (sk) => {
+        const o = STAGES[sk];
+        const vram = N * (o.polB + o.extraB + o.optB);
+        const cost = o.usdPerK8b * (N / 8) * kEx;
+        return { vram, cost, pol: N * o.polB, extra: N * o.extraB, opt: N * o.optB };
+      };
+      const cur = calc(state.stage);
+
+      el.querySelector(".hero-big").textContent = `${fmtFix(cur.vram, cur.vram < 20 ? 1 : 0)} GB`;
+      el.querySelector(".hero-lab-caption").textContent =
+        `static model + optimizer VRAM · illustrative ${fmtUsd(cur.cost)} for ${kEx}k prompts on ${N}B`;
+      el.querySelector(".hero-sub").textContent =
+        `${st.nm} on ${N}B: ${st.desc} Needs ${Math.ceil(cur.vram / 64)}× 80 GB GPU${Math.ceil(cur.vram / 64) === 1 ? "" : "s"} (or ${cur.vram <= 10 ? "a single 16 GB laptop/4090" : cur.vram <= 24 ? "a single 24 GB RTX 4090" : "multi-GPU sharding"}).`;
+
+      const svg = el.querySelector(".hero-svg");
+      const W = svg.clientWidth || 520,
+        narrow = W < 440,
+        px = narrow ? 10 : 16,
+        bw = W - px * 2;
+      let s = "";
+      s += `<text x="${px}" y="18" style="fill:#7dd3fc;stroke:none;font:600 ${narrow ? 9.5 : 11}px ui-monospace,monospace">${st.nm.toUpperCase()} &middot; ${N}B &middot; ${kEx}K EXAMPLES</text>`;
+      s += `<text x="${W - px}" y="18" text-anchor="end" style="fill:${cur.vram <= 24 ? "#42dfa9" : "#f5a65b"};stroke:none;font:600 ${narrow ? 9.5 : 11}px ui-monospace,monospace">${cur.vram <= 24 ? "SINGLE CONSUMER GPU" : Math.ceil(cur.vram / 64) + "× 80 GB H100s"}</text>`;
+
+      // Bar 1: Static VRAM breakdown scaled to PPO max
+      const maxV = N * 34;
+      const y1 = 48,
+        bh = 36;
+      s += `<text x="${px}" y="${y1 - 8}" style="fill:#d6e2f2;stroke:none;font:600 ${narrow ? 10.5 : 12}px Manrope,sans-serif">1. Static VRAM breakdown vs. PPO 4-model footprint (${fmt(maxV, 0)} GB)</text>`;
+      s += `<rect x="${px}" y="${y1}" width="${bw.toFixed(1)}" height="${bh}" rx="6" fill="#141f31" stroke="#283d5c"/>`;
+      let xOff = px;
+      [
+        [cur.pol, "#38bdf8", "Policy"],
+        [cur.extra, "#b4a0ff", "Ref/Critic"],
+        [cur.opt, "#42dfa9", "Opt"],
+      ].forEach(([val, col, lbl]) => {
+        if (val <= 0) return;
+        const sw = Math.max(4, (val / maxV) * bw);
+        s += `<rect x="${xOff.toFixed(1)}" y="${y1}" width="${sw.toFixed(1)}" height="${bh}" rx="4" fill="${col}"/>`;
+        if (sw > 46) {
+          s += `<text x="${(xOff + sw / 2).toFixed(1)}" y="${y1 + 22}" text-anchor="middle" style="fill:#06121b;stroke:none;font:700 10px ui-monospace,monospace">${lbl}</text>`;
+        }
+        xOff += sw + 1;
+      });
+      const x80 = px + (80 / maxV) * bw;
+      if (x80 < W - px - 10) {
+        s += `<line x1="${x80.toFixed(1)}" x2="${x80.toFixed(1)}" y1="${y1 - 4}" y2="${y1 + bh + 4}" stroke="#f5a65b" stroke-width="2" stroke-dasharray="3 2"/>`;
+        s += `<text x="${(x80 + 4).toFixed(1)}" y="${y1 + bh + 15}" style="fill:#f5a65b;stroke:none;font:600 10px ui-monospace,monospace">1× H100 (80 GB)</text>`;
+      }
+
+      // Bar 2: Illustrative cost (log scale $1 -> $100k)
+      const y2 = 124;
+      const logC = (usd) => Math.max(8, (Math.log10(Math.max(1, usd)) / 5.2) * bw);
+      s += `<text x="${px}" y="${y2 - 8}" style="fill:#d6e2f2;stroke:none;font:600 ${narrow ? 10.5 : 12}px Manrope,sans-serif">2. Illustrative compute cost for ${kEx}k prompts (log scale: $1 – $100k+)</text>`;
+      s += `<text x="${W - px}" y="${y2 - 8}" text-anchor="end" style="fill:#f5a65b;stroke:none;font:600 ${narrow ? 10.5 : 11.5}px ui-monospace,monospace">${fmtUsd(cur.cost)}</text>`;
+      s += `<rect x="${px}" y="${y2}" width="${bw.toFixed(1)}" height="28" rx="6" fill="#141f31" stroke="#283d5c"/>`;
+      s += `<rect x="${px}" y="${y2}" width="${Math.min(bw, logC(cur.cost)).toFixed(1)}" height="28" rx="6" fill="#f5a65b"/>`;
+
+      // Bottom strip: 4 recipes compared
+      const y3 = 198,
+        gap = narrow ? 5 : 8,
+        cw = (bw - gap * 3) / 4;
+      s += `<text x="${px}" y="${y3 - 8}" style="fill:#96abc7;stroke:none;font:600 ${narrow ? 9.2 : 10.5}px ui-monospace,monospace">POST-TRAINING LADDER ON ${N}B (${kEx}K PROMPTS)</text>`;
+      ["qlora", "sft", "grpo", "ppo"].forEach((k, i) => {
+        const cm = calc(k);
+        const cx = px + i * (cw + gap);
+        const sel = k === state.stage;
+        s += `<rect x="${cx.toFixed(1)}" y="${y3}" width="${cw.toFixed(1)}" height="70" rx="7" fill="${sel ? "#182c47" : "#0d1624"}" stroke="${sel ? "#38bdf8" : "#22344f"}" stroke-width="${sel ? 1.8 : 1}"/>`;
+        const pad = narrow ? 5 : 8;
+        s += `<text x="${(cx + pad).toFixed(1)}" y="${y3 + 18}" style="fill:${sel ? "#fff" : "#a8b9d4"};stroke:none;font:600 ${narrow ? 9 : 10.5}px ui-monospace,monospace">${STAGES[k].nm}</text>`;
+        s += `<text x="${(cx + pad).toFixed(1)}" y="${y3 + 39}" style="fill:#42dfa9;stroke:none;font:700 ${narrow ? 11 : 13}px ui-monospace,monospace">${fmtFix(cm.vram, cm.vram < 20 ? 1 : 0)} GB</text>`;
+        s += `<text x="${(cx + pad).toFixed(1)}" y="${y3 + 58}" style="fill:#f5a65b;stroke:none;font:600 ${narrow ? 9 : 10.5}px ui-monospace,monospace">${fmtUsd(cm.cost)}</text>`;
+      });
+      svg.innerHTML = s;
+    },
   };
-  update();
-}
-for (const quiz of document.querySelectorAll(".question")) {
-  const choices = [...quiz.querySelectorAll("button")];
-  choices.forEach(
-    (choice, i) =>
-      (choice.onclick = () => {
+
+  for (const el of document.querySelectorAll("[data-hero]")) {
+    const fn = HEROES[el.dataset.hero];
+    if (!fn) continue;
+    const state = {};
+    for (const b of el.querySelectorAll("[data-hg]")) {
+      if (b.getAttribute("aria-pressed") === "true") state[b.dataset.hg] = b.dataset.hv;
+      b.onclick = () => {
+        const g = b.dataset.hg;
+        state[g] = b.dataset.hv;
+        el.querySelectorAll(`[data-hg="${g}"]`).forEach((x) =>
+          x.setAttribute("aria-pressed", x === b ? "true" : "false"),
+        );
+        draw();
+      };
+    }
+    const slider = el.querySelector('input[type="range"]');
+    const out = el.querySelector(".hero-slider-out");
+    if (slider) {
+      state.slider = slider.valueAsNumber;
+      slider.oninput = () => {
+        state.slider = slider.valueAsNumber;
+        draw();
+      };
+    }
+    const draw = () => {
+      if (slider && out) out.textContent = fmt(slider.valueAsNumber, 0) + (slider.dataset.unit || "");
+      fn(el, state);
+    };
+    const svg = el.querySelector(".hero-svg");
+    if (svg && "ResizeObserver" in window) new ResizeObserver(draw).observe(svg);
+    draw();
+  }
+
+  /* =====================================================================
+     3. TWENTY DEEP INTERACTIVE SVG LABS
+     ===================================================================== */
+  const LABS = {
+    /* ---------- GUIDE 1: PRETRAINING ---------- */
+    budget(svg, [n, cUnit]) {
+      const flops = cUnit * 1e20;
+      const tokensB = flops / (6 * n * 1e9) / 1e9;
+      const ratio = tokensB / n;
+      const chinMult = ratio / 20;
+      const c = chart(svg, {
+        x0: -0.7, x1: 2.8, y0: 0, y1: 4.5,
+        xt: [0, 1, 2], xl: (v) => (v === 0 ? "1B" : v === 1 ? "10B" : "100B"),
+        yt: [0, 1, 2, 3, 4], yl: (v) => (v === 0 ? "1B" : v === 1 ? "10B" : v === 2 ? "100B" : v === 3 ? "1T" : "10T"),
+        ml: 48, mr: 16, mt: 20, mb: 28,
+      });
+      let s = c.s;
+      // Chinchilla 20:1 line
+      const chPts = [[-0.7, Math.log10(20 * Math.pow(10, -0.7))], [2.8, Math.min(4.45, Math.log10(20 * Math.pow(10, 2.8)))]];
+      s += `<path d="${pth(chPts, c.X, c.Y)}" fill="none" stroke="#42dfa9" stroke-width="2" stroke-dasharray="5 3"/>`;
+      s += `<text x="${c.X(2.0).toFixed(1)}" y="${(c.Y(Math.log10(2000)) - 7).toFixed(1)}" text-anchor="end" style="fill:#42dfa9;font-size:10px">Chinchilla 20:1</text>`;
+
+      // Active iso-FLOP line
+      const isoPts = [];
+      for (let lx = -0.7; lx <= 2.8; lx += 0.1) {
+        const nn = Math.pow(10, lx);
+        const tt = flops / (6 * nn * 1e9) / 1e9;
+        if (tt >= 1 && tt <= 30000) isoPts.push([lx, Math.log10(tt)]);
+      }
+      if (isoPts.length > 1) s += `<path d="${pth(isoPts, c.X, c.Y)}" fill="none" stroke="#38bdf8" stroke-width="2.6"/>`;
+
+      // Published open models
+      const refs = [
+        ["SmolLM2 1.7B", 1.7, 11000, -6, 12],
+        ["Llama 3 8B", 8, 15600, 6, -7],
+        ["Chinchilla 70B", 70, 1400, -7, 17],
+        ["DS-V3 (37B)", 37, 14800, 6, 12],
+      ];
+      refs.forEach(([lbl, rn, rt, dx, dy]) => {
+        const rx = c.X(Math.log10(rn)), ry = c.Y(Math.log10(rt));
+        s += `<circle cx="${rx.toFixed(1)}" cy="${ry.toFixed(1)}" r="4.5" fill="#f5a65b" stroke="#080c14" stroke-width="1.3"/>`;
+        if (!c.narrow || lbl.includes("Llama") || lbl.includes("Chinchilla")) {
+          s += `<text x="${(rx + dx).toFixed(1)}" y="${(ry + dy).toFixed(1)}" text-anchor="${dx < 0 ? "end" : "start"}" style="fill:#f5a65b;font-size:9.8px">${lbl}</text>`;
+        }
+      });
+
+      // User dot
+      const ux = c.X(Math.log10(n)), uy = c.Y(Math.max(0.05, Math.min(4.45, Math.log10(tokensB))));
+      s += `<circle cx="${ux.toFixed(1)}" cy="${uy.toFixed(1)}" r="8" fill="none" stroke="#b4a0ff" stroke-width="2.2"/>`;
+      s += `<circle cx="${ux.toFixed(1)}" cy="${uy.toFixed(1)}" r="4" fill="#b4a0ff"/>`;
+      s += `<text x="${c.m.l}" y="12" style="font-size:10px">Y: training tokens (log) vs. X: active parameters (log)</text>`;
+      svg.innerHTML = s;
+
+      return {
+        readout: `${fmt(tokensB, tokensB < 10 ? 2 : 1)}B tokens`,
+        value: tokensB,
+        tag: chinMult >= 0.9 && chinMult <= 1.1 ? "Chinchilla-balanced (~20:1)" : chinMult > 1.1 ? `${fmtFix(chinMult, 1)}× overtrained` : `${fmtFix(chinMult, 2)}× undertrained`,
+        tagCls: chinMult >= 0.8 ? "ok" : "warn",
+        insight: `A ${fmt(n)}B model on ${fmtFix(cUnit, 1)}×10²⁰ FLOPs reads ${fmt(tokensB, 1)}B tokens (${fmt(ratio, 1)} tokens/parameter).`,
+        kv: [
+          ["Tokens / parameter", `${fmt(ratio, 1)}×`],
+          ["Chinchilla multiple", `${fmtFix(chinMult, 2)}×`],
+          ["Total FLOPs (6ND)", `${fmtFix(cUnit, 1)} × 10²⁰`],
+          ["Forward / backward", `${fmtFix(cUnit / 3, 2)} / ${fmtFix((2 * cUnit) / 3, 2)} × 10²⁰`],
+        ],
+      };
+    },
+
+    deadline(svg, [gpus, effPct]) {
+      const baseHrs = 120e18 / 400e12 / 3600;
+      const eff = effPct / 100;
+      const hrs = baseHrs / (gpus * eff);
+      const gpuHrs = hrs * gpus;
+      const bill = gpuHrs * 2.5;
+      const c = chart(svg, {
+        x0: 1, x1: 16, y0: 0, y1: 90,
+        xt: [1, 4, 8, 12, 16], xl: (v) => v + " GPU",
+        yt: [0, 20, 40, 60, 80], yl: (v) => v + "h",
+        ml: 42, mr: 16, mt: 20, mb: 28,
+      });
+      let s = c.s;
+      // 10h deadline line
+      const y10 = c.Y(10);
+      s += `<line x1="${c.m.l}" x2="${c.W - c.m.r}" y1="${y10.toFixed(1)}" y2="${y10.toFixed(1)}" stroke="#f26d7d" stroke-width="1.8" stroke-dasharray="4 3"/>`;
+      s += `<text x="${(c.W - c.m.r - 4).toFixed(1)}" y="${(y10 - 5).toFixed(1)}" text-anchor="end" style="fill:#f26d7d;font-size:10px">10h deadline</text>`;
+      // Ideal 100% curve
+      const idealPts = [], realPts = [];
+      for (let g = 1; g <= 16; g += 0.5) {
+        idealPts.push([g, Math.min(88, baseHrs / g)]);
+        realPts.push([g, Math.min(88, baseHrs / (g * eff))]);
+      }
+      s += `<path d="${pth(idealPts, c.X, c.Y)}" fill="none" stroke="#38bdf8" stroke-width="1.8" stroke-dasharray="4 3"/>`;
+      s += `<path d="${pth(realPts, c.X, c.Y)}" fill="none" stroke="#42dfa9" stroke-width="2.8"/>`;
+      const cx = c.X(gpus), cy = c.Y(Math.min(88, hrs));
+      s += `<circle cx="${cx.toFixed(1)}" cy="${cy.toFixed(1)}" r="6" fill="${hrs <= 10 ? "#42dfa9" : "#f26d7d"}" stroke="#080c14" stroke-width="1.5"/>`;
+      s += `<text x="${c.m.l}" y="12" style="font-size:10px">Wall-clock hours vs. GPU count (dashed = 100% ideal scaling)</text>`;
+      svg.innerHTML = s;
+
+      const over = hrs - 10;
+      return {
+        readout: `${fmt(hrs, 2)} hours`,
+        value: hrs,
+        tag: over <= 0 ? `beats 10h deadline by ${fmt(-over, 2)}h` : `misses 10h deadline by ${fmt(over, 2)}h`,
+        tagCls: over <= 0 ? "ok" : "warn",
+        insight: `Renting ${gpus} GPU${gpus === 1 ? "" : "s"} at ${effPct}% efficiency bills ${fmt(gpuHrs, 1)} GPU-hours (${fmtUsd(bill)}), ${fmt((1 / eff - 1) * 100, 0)}% above ideal linear scaling.`,
+        kv: [
+          ["Elapsed wall-clock", `${fmt(hrs, 2)} h`],
+          ["Billed GPU-hours", `${fmt(gpuHrs, 1)} h`],
+          ["Invoice ($2.50/hr)", fmtUsd(bill)],
+          ["Inefficiency tax", `+${fmt((1 / eff - 1) * 100, 1)}%`],
+        ],
+      };
+    },
+
+    repeat(svg, [uniqueB, totalB]) {
+      const passes = totalB / uniqueB;
+      const effTok = (u, d, rd) => (d <= u ? d : u + u * rd * (1 - Math.exp(-(d / u - 1) / rd)));
+      const dEff15 = effTok(uniqueB, totalB, 15);
+      const dEff4 = effTok(uniqueB, totalB, 4);
+      const c = chart(svg, {
+        x0: 0, x1: 60, y0: 0, y1: 60,
+        xt: [0, 15, 30, 45, 60], xl: (v) => v + "B",
+        yt: [0, 15, 30, 45, 60], yl: (v) => v + "B",
+        ml: 42, mr: 16, mt: 20, mb: 28,
+      });
+      let s = c.s;
+      // 4-epoch vertical marker
+      const x4 = Math.min(60, uniqueB * 4);
+      if (x4 > 0 && x4 < 60) {
+        s += `<rect x="${c.X(x4).toFixed(1)}" y="${c.m.t}" width="${(c.X(60) - c.X(x4)).toFixed(1)}" height="${(c.Y(0) - c.m.t).toFixed(1)}" fill="#f26d7d" opacity=".08"/>`;
+        s += `<line x1="${c.X(x4).toFixed(1)}" x2="${c.X(x4).toFixed(1)}" y1="${c.m.t}" y2="${c.Y(0)}" stroke="#f26d7d" stroke-dasharray="4 3"/>`;
+        s += `<text x="${(c.X(x4) + (x4 > 44 ? -5 : 5)).toFixed(1)}" y="${(c.m.t + 12).toFixed(1)}" text-anchor="${x4 > 44 ? "end" : "start"}" style="fill:#f26d7d;font-size:10px">4-epoch cliff (${fmt(x4, 0)}B)</text>`;
+      }
+      // Fresh linear diagonal
+      s += `<line x1="${c.X(0)}" y1="${c.Y(0)}" x2="${c.X(60)}" y2="${c.Y(60)}" stroke="#42dfa9" stroke-width="1.6" stroke-dasharray="4 3"/>`;
+      const p15 = [], p4 = [];
+      for (let d = 0; d <= 60; d += 1.5) {
+        p15.push([d, Math.min(60, effTok(uniqueB, d, 15))]);
+        p4.push([d, Math.min(60, effTok(uniqueB, d, 4))]);
+      }
+      s += `<path d="${pth(p15, c.X, c.Y)}" fill="none" stroke="#38bdf8" stroke-width="2.6"/>`;
+      s += `<path d="${pth(p4, c.X, c.Y)}" fill="none" stroke="#f5a65b" stroke-width="2.2"/>`;
+      s += `<circle cx="${c.X(totalB).toFixed(1)}" cy="${c.Y(Math.min(60, dEff15)).toFixed(1)}" r="5.5" fill="#38bdf8" stroke="#080c14" stroke-width="1.5"/>`;
+      s += `<circle cx="${c.X(totalB).toFixed(1)}" cy="${c.Y(Math.min(60, dEff4)).toFixed(1)}" r="5" fill="#f5a65b" stroke="#080c14" stroke-width="1.5"/>`;
+      s += `<text x="${c.m.l}" y="12" style="font-size:10px">Y: effective unique tokens vs. X: total tokens processed</text>`;
+      svg.innerHTML = s;
+
+      const repShare = Math.max(0, (1 - uniqueB / totalB) * 100);
+      return {
+        readout: `${fmt(passes, 2)} passes`,
+        value: passes,
+        tag: passes <= 4 ? "inside ~4-epoch near-lossless zone" : "past 4-epoch diminishing-returns knee",
+        tagCls: passes <= 4 ? "ok" : "warn",
+        insight: `${fmt(repShare, 1)}% of processed tokens are repeats. Under Muennighoff decay (R_D*=15), ${fmt(totalB, 0)}B processed tokens yield ~${fmt(dEff15, 1)}B effective tokens.`,
+        kv: [
+          ["Unique corpus (U)", `${fmt(uniqueB, 1)}B`],
+          ["Repeat exposure", `${fmt(repShare, 1)}%`],
+          ["Effective (R_D*=15)", `${fmt(dEff15, 1)}B`],
+          ["Conservative (R_D*=4)", `${fmt(dEff4, 1)}B`],
+        ],
+      };
+    },
+
+    anatomy(svg, [d, L, sparse]) {
+      const vocab = d <= 1024 ? 50304 : 128256;
+      const tied = d <= 1024;
+      const emb = (tied ? 1 : 2) * vocab * d;
+      const attn = L * 2.5 * d * d;
+      const mlpAct = L * 8.0 * d * d;
+      const mlpTot = mlpAct * sparse;
+      const active = emb + attn + mlpAct;
+      const total = emb + attn + mlpTot;
+      const embPct = (emb / active) * 100;
+
+      const W = svg.clientWidth || 460, H = svg.clientHeight || 274, px = 14, bw = W - px * 2;
+      let s = "";
+      s += `<text x="${px}" y="18" class="k" style="font-size:11px">Active per-token weights: ${(active / 1e9).toFixed(2)}B</text>`;
+      s += `<text x="${W - px}" y="18" text-anchor="end" class="n" style="fill:#42dfa9">Emb ${fmtFix(embPct, 1)}% &middot; Attn ${fmtFix((attn / active) * 100, 1)}% &middot; MLP ${fmtFix((mlpAct / active) * 100, 1)}%</text>`;
+      const y1 = 28, bh = 38;
+      const wE = (emb / active) * bw, wA = (attn / active) * bw, wM = (mlpAct / active) * bw;
+      s += `<rect x="${px}" y="${y1}" width="${Math.max(4, wE).toFixed(1)}" height="${bh}" rx="5" fill="#b4a0ff"/>`;
+      s += `<rect x="${(px + wE + 2).toFixed(1)}" y="${y1}" width="${Math.max(4, wA - 2).toFixed(1)}" height="${bh}" rx="5" fill="#38bdf8"/>`;
+      s += `<rect x="${(px + wE + wA + 2).toFixed(1)}" y="${y1}" width="${Math.max(4, wM - 2).toFixed(1)}" height="${bh}" rx="5" fill="#42dfa9"/>`;
+      if (wM > 70) s += `<text x="${(px + wE + wA + wM / 2).toFixed(1)}" y="${y1 + 23}" text-anchor="middle" style="fill:#061614;stroke:none;font:700 11px ui-monospace,monospace">MLP ${(mlpAct / 1e9).toFixed(2)}B</text>`;
+
+      // Bar 2: Active vs Total stored weights (MoE sparsity)
+      const y2 = 114;
+      s += `<text x="${px}" y="${y2 - 10}" class="k" style="font-size:11px">Total stored weights (including inactive routed experts): ${(total / 1e9).toFixed(2)}B</text>`;
+      const actShare = active / total;
+      s += `<rect x="${px}" y="${y2}" width="${bw.toFixed(1)}" height="${bh}" rx="5" fill="#253449" stroke="#354863"/>`;
+      s += `<rect x="${px}" y="${y2}" width="${Math.max(8, actShare * bw).toFixed(1)}" height="${bh}" rx="5" fill="#42dfa9"/>`;
+      s += `<text x="${(px + 10).toFixed(1)}" y="${y2 + 23}" style="fill:#061614;stroke:none;font:700 11px ui-monospace,monospace">${fmtFix(actShare * 100, 1)}% ACTIVE</text>`;
+      if ((1 - actShare) * bw > 110) {
+        s += `<text x="${(W - px - 10).toFixed(1)}" y="${y2 + 23}" text-anchor="end" style="fill:#b5c5dc;stroke:none;font:600 11px ui-monospace,monospace">${((total - active) / 1e9).toFixed(1)}B INACTIVE EXPERTS</text>`;
+      }
+
+      // Layer cards visual
+      const y3 = 186;
+      s += `<text x="${px}" y="${y3}" style="font-size:10.5px">Per-layer composition (${L} layers × d=${fmt(d, 0)}, SwiGLU d_ff=${fmt(Math.round((8 * d) / 3), 0)}, GQA-4)</text>`;
+      const items = [
+        ["Embeddings", (emb / 1e9).toFixed(2) + "B", tied ? "tied" : "untied", "#b4a0ff"],
+        ["Attention", (attn / 1e9).toFixed(2) + "B", "2.5 d²/layer", "#38bdf8"],
+        ["Active MLP", (mlpAct / 1e9).toFixed(2) + "B", "8.0 d²/layer", "#42dfa9"],
+        ["Total Params", (total / 1e9).toFixed(2) + "B", sparse + "× sparsity", "#f5a65b"],
+      ];
+      const gap = 8, cw = (bw - gap * 3) / 4;
+      items.forEach(([lbl, val, sub, col], i) => {
+        const cx = px + i * (cw + gap);
+        s += `<rect x="${cx.toFixed(1)}" y="${y3 + 10}" width="${cw.toFixed(1)}" height="60" rx="6" fill="#0f1724" stroke="#243248"/>`;
+        s += `<text x="${(cx + 8).toFixed(1)}" y="${y3 + 27}" style="fill:#98abc4;stroke:none;font:600 9.5px ui-monospace,monospace">${lbl}</text>`;
+        s += `<text x="${(cx + 8).toFixed(1)}" y="${y3 + 46}" style="fill:${col};stroke:none;font:700 13px ui-monospace,monospace">${val}</text>`;
+        s += `<text x="${(cx + 8).toFixed(1)}" y="${y3 + 61}" style="fill:#7f93ad;stroke:none;font:500 9.5px Manrope,sans-serif">${sub}</text>`;
+      });
+      svg.innerHTML = s;
+
+      return {
+        readout: `${(active / 1e9).toFixed(2)}B active`,
+        value: active / 1e9,
+        tag: sparse === 1 ? "dense Transformer (100% active)" : `${(total / 1e9).toFixed(1)}B total (${fmtFix(actShare * 100, 1)}% active MoE)`,
+        tagCls: "ok",
+        insight: `Embeddings account for ${fmtFix(embPct, 1)}% of active weights; SwiGLU MLPs account for ${fmtFix((mlpAct / active) * 100, 1)}%.`,
+        kv: [
+          ["Active params", `${(active / 1e9).toFixed(2)}B`],
+          ["Total stored", `${(total / 1e9).toFixed(2)}B`],
+          ["Embedding share", `${fmtFix(embPct, 1)}%`],
+          ["BF16 weight disk", `${((total * 2) / 1e9).toFixed(1)} GB`],
+        ],
+      };
+    },
+
+    /* ---------- GUIDE 2: OPTIMIZERS ---------- */
+    buffers(svg, [muonPct]) {
+      const stateGb = 16 - (4 * muonPct) / 100;
+      const vGb = stateGb - 12;
+      const saved = 16 - stateGb;
+      const W = svg.clientWidth || 460, H = svg.clientHeight || 274, px = 14, bw = W - px * 2;
+      let s = "";
+      const cap = 16.5;
+      const y1 = 36, bh = 38;
+      s += `<text x="${px}" y="22" class="k" style="font-size:11px">1B-parameter static buffers (${fmtFix(stateGb, 1)} GB) vs. 12 GB GPU wall</text>`;
+      s += `<rect x="${px}" y="${y1}" width="${bw.toFixed(1)}" height="${bh}" rx="6" fill="#131c2b"/>`;
+      let x = px;
+      [
+        [4, "#38bdf8", "Weights 4G"],
+        [4, "#b4a0ff", "Grads 4G"],
+        [4, "#42dfa9", "1st m 4G"],
+        [vGb, "#f5a65b", `2nd v ${fmtFix(vGb, 1)}G`],
+      ].forEach(([val, col, lbl]) => {
+        if (val <= 0.01) return;
+        const w = (val / cap) * bw;
+        s += `<rect x="${x.toFixed(1)}" y="${y1}" width="${Math.max(3, w - 2).toFixed(1)}" height="${bh}" rx="4" fill="${col}"/>`;
+        if (w > 54) s += `<text x="${(x + w / 2).toFixed(1)}" y="${y1 + 23}" text-anchor="middle" style="fill:#06121b;stroke:none;font:700 10px ui-monospace,monospace">${lbl}</text>`;
+        x += w;
+      });
+      const wallX = px + (12 / cap) * bw;
+      s += `<line x1="${wallX.toFixed(1)}" x2="${wallX.toFixed(1)}" y1="${y1 - 6}" y2="${y1 + bh + 18}" stroke="#f26d7d" stroke-width="2.2" stroke-dasharray="4 3"/>`;
+      s += `<text x="${(wallX - 5).toFixed(1)}" y="${y1 + bh + 16}" text-anchor="end" style="fill:#f26d7d;stroke:none;font:700 10.5px ui-monospace,monospace">12 GB GPU LIMIT</text>`;
+
+      // Individual breakdown bars below
+      const rows = [
+        ["Weights (FP32 / BF16+master)", 4, "#38bdf8"],
+        ["Gradients", 4, "#b4a0ff"],
+        ["First moment (m)", 4, "#42dfa9"],
+        ["Second moment (v, AdamW only)", vGb, "#f5a65b"],
+      ];
+      rows.forEach(([lbl, val, col], i) => {
+        const yy = 122 + i * 36;
+        s += `<text x="${px}" y="${yy}" style="fill:#c2cde0;stroke:none;font:500 11px Manrope,sans-serif">${lbl}</text>`;
+        s += `<text x="${W - px}" y="${yy}" text-anchor="end" style="fill:${col};stroke:none;font:600 11px ui-monospace,monospace">${fmtFix(val, 2)} GB</text>`;
+        s += `<rect x="${px}" y="${yy + 6}" width="${bw.toFixed(1)}" height="12" rx="3" fill="#152033"/>`;
+        s += `<rect x="${px}" y="${yy + 6}" width="${((val / 4) * bw).toFixed(1)}" height="12" rx="3" fill="${col}"/>`;
+      });
+      svg.innerHTML = s;
+
+      return {
+        readout: `${fmt(stateGb, 2)} GB`,
+        value: stateGb,
+        tag: stateGb > 12 ? `exceeds 12 GB by ${fmtFix(stateGb - 12, 1)} GB (before activations)` : "fills all 12 GB (0 GB left for activations)",
+        tagCls: "warn",
+        insight: `Moving ${muonPct}% of weights to Muon frees ${fmt(saved, 2)} GB of second moments—still leaving no activation headroom on 12 GB without ZeRO/sharding.`,
+        kv: [
+          ["Static total", `${fmtFix(stateGb, 2)} GB`],
+          ["Saved vs. AdamW", `${fmtFix(saved, 2)} GB`],
+          ["AdamW 2nd moment", `${fmtFix(vGb, 2)} GB`],
+          ["Bytes / param", `${fmtFix(stateGb, 2)} B`],
+        ],
+      };
+    },
+
+    batch(svg, [bExp, mWidth]) {
+      const batchTok = 2 ** bExp;
+      const steps = 2 ** (24 - bExp);
+      const updSec = steps * 0.02;
+      const nsPct = ((4 * mWidth) / batchTok) * 100;
+
+      const c = chart(svg, {
+        x0: 12, x1: 22, y0: -1, y1: 2.3,
+        xt: [12, 14, 16, 18, 20, 22], xl: (v) => (v === 20 ? "1M" : v === 22 ? "4M" : v === 14 ? "16K" : v === 16 ? "65K" : v === 18 ? "262K" : "4K"),
+        yt: [-1, 0, 1, 2], yl: (v) => (v === -1 ? "0.1%" : v === 0 ? "1%" : v === 1 ? "10%" : "100%"),
+        ml: 46, mr: 16, mt: 22, mb: 28,
+      });
+      let s = c.s;
+      // 1% overhead threshold line
+      const y1 = c.Y(0);
+      s += `<line x1="${c.m.l}" x2="${c.W - c.m.r}" y1="${y1.toFixed(1)}" y2="${y1.toFixed(1)}" stroke="#f5a65b" stroke-dasharray="4 3"/>`;
+      s += `<text x="${(c.W - c.m.r - 4).toFixed(1)}" y="${(y1 - 5).toFixed(1)}" text-anchor="end" style="fill:#f5a65b;font-size:10px">1% NS5 FLOP threshold</text>`;
+
+      const pts = [];
+      for (let e = 12; e <= 22; e += 0.25) {
+        const pct = ((4 * mWidth) / 2 ** e) * 100;
+        pts.push([e, Math.max(-0.98, Math.min(2.25, Math.log10(pct)))]);
+      }
+      s += `<path d="${pth(pts, c.X, c.Y)}" fill="none" stroke="#38bdf8" stroke-width="2.8"/>`;
+      const cx = c.X(bExp), cy = c.Y(Math.max(-0.98, Math.min(2.25, Math.log10(nsPct))));
+      s += `<line x1="${cx.toFixed(1)}" x2="${cx.toFixed(1)}" y1="${c.m.t}" y2="${c.Y(-1)}" stroke="#42dfa9" stroke-dasharray="2 3"/>`;
+      s += `<circle cx="${cx.toFixed(1)}" cy="${cy.toFixed(1)}" r="6" fill="#42dfa9" stroke="#080c14" stroke-width="1.5"/>`;
+      s += `<text x="${c.m.l}" y="12" style="font-size:10px">Y: Newton-Schulz FLOP overhead % (log) vs. X: batch tokens</text>`;
+      svg.innerHTML = s;
+
+      return {
+        readout: `${fmt(steps, steps < 10 ? 2 : 0)} updates`,
+        value: steps,
+        tag: nsPct <= 1 ? `NS5 costs ${fmtFix(nsPct, 2)}% extra FLOPs (nearly free)` : `NS5 costs ${fmt(nsPct, 1)}% extra FLOPs`,
+        tagCls: nsPct <= 2 ? "ok" : "warn",
+        insight: `At ${fmt(batchTok, 0)} tokens/batch (2^${bExp}), fixed update overhead over 16.8M tokens takes ${fmt(updSec, 2)} s while 5 Newton-Schulz iterations at m=${fmt(mWidth, 0)} add ${fmtFix(nsPct, 2)}% FLOPs.`,
+        kv: [
+          ["Batch size", `${fmt(batchTok, 0)} tok`],
+          ["Updates / 2²⁴ tok", fmt(steps, steps < 10 ? 2 : 0)],
+          ["Update time (20ms)", `${fmt(updSec, 2)} s`],
+          ["NS5 FLOP ratio", `${fmtFix(nsPct, 2)}%`],
+        ],
+      };
+    },
+
+    race(svg, [steps, ms]) {
+      const sec = (steps * ms) / 1000;
+      const breakEven = 100000 / ms;
+      const c = chart(svg, {
+        x0: 80, x1: 180, y0: 500, y1: 1100,
+        xt: [80, 100, 120, 140, 160, 180], xl: (v) => v + "ms",
+        yt: [500, 700, 900, 1100], yl: (v) => v,
+        ml: 44, mr: 16, mt: 20, mb: 28,
+      });
+      let s = c.s;
+      // Break-even hyperbola steps = 100000 / ms
+      const bPts = [];
+      for (let m = 80; m <= 180; m += 2) {
+        bPts.push([m, Math.min(1100, Math.max(500, 100000 / m))]);
+      }
+      const winPoly = `M${c.X(80).toFixed(1)},${c.Y(500).toFixed(1)} ` + bPts.map((p) => `L${c.X(p[0]).toFixed(1)},${c.Y(p[1]).toFixed(1)}`).join(" ") + ` L${c.X(180).toFixed(1)},${c.Y(500).toFixed(1)} Z`;
+      s += `<path d="${winPoly}" fill="#42dfa9" opacity=".11"/>`;
+      s += `<path d="${pth(bPts, c.X, c.Y)}" fill="none" stroke="#38bdf8" stroke-width="2.4"/>`;
+      s += `<text x="${c.X(102).toFixed(1)}" y="${c.Y(610).toFixed(1)}" style="fill:#42dfa9;font-size:10.5px;font-weight:700">CANDIDATE WINS (&lt;100s)</text>`;
+      s += `<text x="${c.X(174).toFixed(1)}" y="${c.Y(1030).toFixed(1)}" text-anchor="end" style="fill:#f26d7d;font-size:10.5px;font-weight:700">BASELINE WINS (&gt;100s)</text>`;
+      // Baseline dot (100ms, 1000 steps)
+      s += `<circle cx="${c.X(100).toFixed(1)}" cy="${c.Y(1000).toFixed(1)}" r="5" fill="#98abc4" stroke="#080c14" stroke-width="1.4"/>`;
+      // Candidate dot
+      s += `<circle cx="${c.X(ms).toFixed(1)}" cy="${c.Y(steps).toFixed(1)}" r="6.5" fill="${sec < 100 ? "#42dfa9" : "#f5a65b"}" stroke="#080c14" stroke-width="1.6"/>`;
+      s += `<text x="${c.m.l}" y="12" style="font-size:10px">Y: steps to target loss vs. X: milliseconds per step</text>`;
+      svg.innerHTML = s;
+
+      return {
+        readout: `${fmt(sec, 1)} seconds`,
+        value: sec,
+        tag: sec < 100 ? `beats 100s baseline by ${fmt(100 - sec, 1)} s` : sec === 100 ? "exact tie with baseline" : `trails baseline by ${fmt(sec - 100, 1)} s`,
+        tagCls: sec <= 100 ? "ok" : "warn",
+        insight: `At ${ms} ms/step, the candidate must reach target validation loss in fewer than ${Math.floor(breakEven)} steps to beat the 100-second baseline.`,
+        kv: [
+          ["Candidate time", `${fmtFix(sec, 1)} s`],
+          ["Baseline time", "100.0 s"],
+          ["Break-even steps", `${fmtFix(breakEven, 1)}`],
+          ["Step latency ratio", `${fmtFix(ms / 100, 2)}×`],
+        ],
+      };
+    },
+
+    schedules(svg, [coolPct, branchPct]) {
+      const w = 5; // 5% warmup
+      const cosLr = (p) => (p < w ? p / w : 0.5 * (1 + Math.cos((Math.PI * (p - w)) / (100 - w))));
+      const wsdStart = 100 - coolPct;
+      const wsdLr = (p) => {
+        if (p < w) return p / w;
+        if (p <= wsdStart) return 1;
+        const tau = (p - wsdStart) / coolPct;
+        return Math.max(0, 1 - Math.sqrt(tau));
+      };
+      const c = chart(svg, {
+        x0: 0, x1: 100, y0: 0, y1: 1.12,
+        xt: [0, 25, 50, 75, 100], xl: (v) => v + "%",
+        yt: [0, 0.25, 0.5, 0.75, 1.0], yl: (v) => Math.round(v * 100) + "%",
+        ml: 42, mr: 16, mt: 20, mb: 28,
+      });
+      let s = c.s;
+      // Shaded annealing cooldown zone
+      s += `<rect x="${c.X(wsdStart).toFixed(1)}" y="${c.m.t}" width="${(c.X(100) - c.X(wsdStart)).toFixed(1)}" height="${(c.Y(0) - c.m.t).toFixed(1)}" fill="#f5a65b" opacity=".12"/>`;
+      const pCos = [], pWsd = [];
+      for (let p = 0; p <= 100; p += 1) {
+        pCos.push([p, cosLr(p)]);
+        pWsd.push([p, wsdLr(p)]);
+      }
+      s += `<path d="${pth(pCos, c.X, c.Y)}" fill="none" stroke="#38bdf8" stroke-width="2.2" stroke-dasharray="5 3"/>`;
+      s += `<path d="${pth(pWsd, c.X, c.Y)}" fill="none" stroke="#42dfa9" stroke-width="2.8"/>`;
+      const cosAtB = cosLr(branchPct) * 100;
+      const wsdAtB = wsdLr(branchPct) * 100;
+      const bx = c.X(branchPct);
+      s += `<line x1="${bx.toFixed(1)}" x2="${bx.toFixed(1)}" y1="${c.m.t}" y2="${c.Y(0)}" stroke="#f5a65b" stroke-width="1.6" stroke-dasharray="3 2"/>`;
+      s += `<circle cx="${bx.toFixed(1)}" cy="${c.Y(cosAtB / 100).toFixed(1)}" r="5" fill="#38bdf8" stroke="#080c14" stroke-width="1.4"/>`;
+      s += `<circle cx="${bx.toFixed(1)}" cy="${c.Y(wsdAtB / 100).toFixed(1)}" r="5.5" fill="#42dfa9" stroke="#080c14" stroke-width="1.4"/>`;
+      s += `<text x="${c.m.l}" y="12" style="font-size:10px">Normalized learning rate η / η_max across training progress</text>`;
+      svg.innerHTML = s;
+
+      return {
+        readout: `${fmtFix(wsdAtB, 0)}% LR`,
+        value: wsdAtB,
+        tag: branchPct <= wsdStart ? `WSD plateau ready to branch (Cosine already at ${fmtFix(cosAtB, 1)}%)` : `inside ${coolPct}% annealing cooldown`,
+        tagCls: branchPct <= wsdStart ? "ok" : "warn",
+        insight: `At ${branchPct}% of planned tokens, Cosine has decayed to ${fmtFix(cosAtB, 1)}% of peak LR while WSD sits at ${fmtFix(wsdAtB, 1)}%—letting you branch off a cheap cooldown or extend training cleanly.`,
+        kv: [
+          ["WSD LR at branch", `${fmtFix(wsdAtB, 1)}%`],
+          ["Cosine LR at branch", `${fmtFix(cosAtB, 1)}%`],
+          ["Plateau length", `${100 - w - coolPct}% of run`],
+          ["Cooldown phase", `${coolPct}% (1 − √τ)`],
+        ],
+      };
+    },
+
+    /* ---------- GUIDE 3: TOKENIZERS ---------- */
+    pieces(svg, [stage]) {
+      const stages = [
+        Array.from("retraining"),
+        ["re", "t", "r", "a", "i", "n", "ing"],
+        ["re", "train", "ing"],
+        ["retraining"],
+      ];
+      const parts = stages[stage];
+      const len = parts.length;
+      const attnPct = (len * len) / 100 * 100;
+
+      const W = svg.clientWidth || 460, H = svg.clientHeight || 274, px = 14, bw = W - px * 2;
+      let s = "";
+      // Top: visual token boxes for "retraining"
+      s += `<text x="${px}" y="20" class="k" style="font-size:11px">Stage ${stage}: "retraining" → ${len} piece${len === 1 ? "" : "s"} (${2 * len} bytes in uint16)</text>`;
+      const cols = ["#38bdf8", "#42dfa9", "#f5a65b", "#b4a0ff"];
+      const gap = 5;
+      const totalChars = 10;
+      let xOff = px;
+      parts.forEach((tok, i) => {
+        const tw = Math.max(22, ((tok.length / totalChars) * (bw - gap * (len - 1))));
+        s += `<rect x="${xOff.toFixed(1)}" y="34" width="${tw.toFixed(1)}" height="42" rx="7" fill="${cols[i % cols.length]}"/>`;
+        s += `<text x="${(xOff + tw / 2).toFixed(1)}" y="60" text-anchor="middle" style="fill:#06121b;stroke:none;font:700 14px ui-monospace,monospace">${tok}</text>`;
+        xOff += tw + gap;
+      });
+
+      // Bottom: mini curve of relative attention FLOPs across all 4 stages
+      const ml = 42, mr = 16, mt = 112, mb = 28;
+      const X = (i) => ml + (i / 3) * (W - ml - mr);
+      const Y = (v) => H - mb - (v / 100) * (H - mt - mb);
+      s += `<text x="${ml}" y="${mt - 10}" style="font-size:10px">Relative self-attention work (L² vs. raw characters)</text>`;
+      [0, 25, 50, 100].forEach((v) => {
+        const y = Y(v).toFixed(1);
+        s += `<line class="g" x1="${ml}" x2="${W - mr}" y1="${y}" y2="${y}"/><text x="${ml - 6}" y="${+y + 4}" text-anchor="end">${v}%</text>`;
+      });
+      const pts = stages.map((st, i) => [i, (st.length * st.length)]);
+      s += `<path d="${pth(pts, X, Y)}" fill="none" stroke="#42dfa9" stroke-width="2.6"/>`;
+      pts.forEach(([i, v]) => {
+        const sel = i === stage;
+        s += `<circle cx="${X(i).toFixed(1)}" cy="${Y(v).toFixed(1)}" r="${sel ? 7 : 4.5}" fill="${sel ? "#f5a65b" : "#38bdf8"}" stroke="#080c14" stroke-width="1.5"/>`;
+        s += `<text x="${X(i).toFixed(1)}" y="${H - mb + 18}" text-anchor="middle">Stage ${i}</text>`;
+      });
+      svg.innerHTML = s;
+
+      return {
+        readout: `${len} pieces`,
+        value: len,
+        tag: `${fmt(attnPct, 0)}% of character-level attention work`,
+        tagCls: len <= 3 ? "ok" : "warn",
+        insight: `Still 10 letters of text, now packed into ${len} integer IDs (${2 * len} bytes in uint16). Cutting sequence length from 10 to ${len} shrinks quadratic pairs by ${fmt(100 - attnPct, 0)}%.`,
+        kv: [
+          ["Emitted pieces", String(len)],
+          ["Bytes / token", `${fmtFix(10 / len, 2)} B`],
+          ["16-bit ID bytes", `${2 * len} B`],
+          ["L² attention ratio", `${fmt(attnPct, 0)}%`],
+        ],
+      };
+    },
+
+    width(svg, [vocab]) {
+      const bpi = vocab > 65536 ? 4 : 2;
+      const maxId = vocab - 1;
+      const exactBits = Math.ceil(Math.log2(vocab));
+      const packedGb = exactBits / 8;
+
+      const c = chart(svg, {
+        x0: 65530, x1: 65542, y0: 0, y1: 4.6,
+        xt: [65530, 65534, 65536, 65538, 65542], xl: (v) => fmt(v, 0),
+        yt: [0, 1, 2, 3, 4], yl: (v) => v + " GB",
+        ml: 46, mr: 16, mt: 20, mb: 28,
+      });
+      let s = c.s;
+      // Step function uint16 -> uint32
+      const xCliff = c.X(65536.5);
+      s += `<rect x="${c.m.l}" y="${c.Y(2).toFixed(1)}" width="${(xCliff - c.m.l).toFixed(1)}" height="${(c.Y(0) - c.Y(2)).toFixed(1)}" fill="#42dfa9" opacity=".12"/>`;
+      s += `<rect x="${xCliff.toFixed(1)}" y="${c.Y(4).toFixed(1)}" width="${(c.W - c.m.r - xCliff).toFixed(1)}" height="${(c.Y(0) - c.Y(4)).toFixed(1)}" fill="#f26d7d" opacity=".14"/>`;
+      s += `<path d="M${c.X(65530).toFixed(1)},${c.Y(2).toFixed(1)} L${c.X(65536).toFixed(1)},${c.Y(2).toFixed(1)} L${c.X(65537).toFixed(1)},${c.Y(4).toFixed(1)} L${c.X(65542).toFixed(1)},${c.Y(4).toFixed(1)}" fill="none" stroke="${bpi === 2 ? "#42dfa9" : "#f26d7d"}" stroke-width="3"/>`;
+      // Exact bit-packed floor
+      s += `<line x1="${c.X(65530).toFixed(1)}" x2="${c.X(65542).toFixed(1)}" y1="${c.Y(packedGb).toFixed(1)}" y2="${c.Y(packedGb).toFixed(1)}" stroke="#38bdf8" stroke-dasharray="4 3"/>`;
+      // Active marker
+      const ux = c.X(vocab), uy = c.Y(bpi);
+      s += `<circle cx="${ux.toFixed(1)}" cy="${uy.toFixed(1)}" r="6.5" fill="${bpi === 2 ? "#42dfa9" : "#f26d7d"}" stroke="#080c14" stroke-width="1.6"/>`;
+      s += `<text x="${c.m.l}" y="12" style="font-size:10px">1B-token shard size (GB) across the 16-bit integer boundary</text>`;
+      svg.innerHTML = s;
+
+      return {
+        readout: `${bpi} GB`,
+        value: bpi,
+        tag: bpi === 2 ? "fits in uint16 (IDs 0..65,535)" : "overflows uint16 → forces uint32!",
+        tagCls: bpi === 2 ? "ok" : "warn",
+        insight: `Largest zero-based ID is ${fmt(maxId, 0)} (needs ${exactBits} bits). On a 15T-token Llama 3 corpus, that jump expands disk storage from 30 TB to 60 TB.`,
+        kv: [
+          ["Storage dtype", bpi === 2 ? "uint16 (2 B)" : "uint32 (4 B)"],
+          ["Largest token ID", fmt(maxId, 0)],
+          ["1B-token shard", `${bpi}.0 GB`],
+          ["15T-token corpus", `${bpi * 15} TB`],
+        ],
+      };
+    },
+
+    table(svg, [vk, d]) {
+      const tiedM = (vk * d) / 1000;
+      const untiedM = 2 * tiedM;
+      const bf16Mb = untiedM * 2;
+
+      const W = svg.clientWidth || 460, H = svg.clientHeight || 274, px = 14, bw = W - px * 2;
+      let s = "";
+      const maxM = Math.max(250, untiedM * 1.15);
+      const y1 = 40, bh = 32;
+      s += `<text x="${px}" y="24" class="k" style="font-size:11px">Embedding weights at V=${vk}k × d=${fmt(d, 0)}</text>`;
+      [
+        ["Tied (shared input & LM head)", tiedM, "#42dfa9", y1],
+        ["Untied (separate input + LM head)", untiedM, "#38bdf8", y1 + 58],
+      ].forEach(([lbl, val, col, y]) => {
+        s += `<text x="${px}" y="${y - 6}" style="fill:#c2cde0;stroke:none;font:500 11px Manrope,sans-serif">${lbl}</text>`;
+        s += `<text x="${W - px}" y="${y - 6}" text-anchor="end" style="fill:${col};stroke:none;font:600 11px ui-monospace,monospace">${fmt(val, 1)}M (${fmt(val * 2, 0)} MB BF16)</text>`;
+        s += `<rect x="${px}" y="${y}" width="${bw.toFixed(1)}" height="${bh}" rx="5" fill="#131c2b"/>`;
+        s += `<rect x="${px}" y="${y}" width="${Math.max(6, (val / maxM) * bw).toFixed(1)}" height="${bh}" rx="5" fill="${col}"/>`;
+      });
+
+      // Bottom: share of a 1B vs 8B model
+      const y3 = 166;
+      s += `<text x="${px}" y="${y3}" style="fill:#98abc4;stroke:none;font:600 10.5px ui-monospace,monospace">EMBEDDING SHARE OF TOTAL MODEL (UNTIED)</text>`;
+      [
+        ["If placed on a 500M model", Math.min(100, (untiedM / (500 + untiedM)) * 100), y3 + 18, "#f26d7d"],
+        ["If placed on an 8B model", Math.min(100, (untiedM / (8000 + untiedM)) * 100), y3 + 56, "#f5a65b"],
+      ].forEach(([lbl, pct, y, col]) => {
+        s += `<text x="${px}" y="${y}" style="fill:#c2cde0;stroke:none;font:500 11px Manrope,sans-serif">${lbl}</text>`;
+        s += `<text x="${W - px}" y="${y}" text-anchor="end" style="fill:${col};stroke:none;font:600 11px ui-monospace,monospace">${fmtFix(pct, 1)}%</text>`;
+        s += `<rect x="${px}" y="${y + 6}" width="${bw.toFixed(1)}" height="14" rx="4" fill="#131c2b"/>`;
+        s += `<rect x="${px}" y="${y + 6}" width="${((pct / 100) * bw).toFixed(1)}" height="14" rx="4" fill="${col}"/>`;
+      });
+      svg.innerHTML = s;
+
+      return {
+        readout: `${fmt(tiedM, 1)}M weights`,
+        value: tiedM,
+        tag: `untied doubles to ${fmt(untiedM, 1)}M (${fmt(bf16Mb, 0)} MB BF16)`,
+        tagCls: tiedM < 150 ? "ok" : "warn",
+        insight: `Tying embeddings and the output head saves ${fmt(tiedM, 1)}M parameters (${fmt(tiedM * 16, 0)} MB of static AdamW training VRAM), though output projection FLOPs stay unchanged.`,
+        kv: [
+          ["Tied weights", `${fmt(tiedM, 1)}M`],
+          ["Untied weights", `${fmt(untiedM, 1)}M`],
+          ["Untied BF16 disk", `${fmt(bf16Mb, 0)} MB`],
+          ["Untied AdamW VRAM", `${fmt((untiedM * 16) / 1000, 2)} GB`],
+        ],
+      };
+    },
+
+    patches(svg, [theta]) {
+      const STREAM = [
+        ["f", 3.4], ["o", 1.1], ["r", 0.6], [" ", 0.8], ["i", 2.9], [" ", 0.7], ["i", 1.5], ["n", 0.5],
+        [" ", 0.8], ["r", 2.6], ["a", 1.2], ["n", 0.7], ["g", 0.5], ["e", 0.4], ["(", 1.3], ["6", 4.1],
+        ["5", 3.8], ["5", 3.5], ["3", 3.9], ["6", 3.7], [")", 0.9], [":", 0.5], [" ", 0.8], ["t", 2.8],
+        ["r", 1.4], ["a", 1.1], ["i", 0.6], ["n", 0.5], ["(", 1.8], ["x", 3.2], [")", 0.7], ["\n", 1.2],
+      ];
+      let patchCount = 1;
+      const starts = [0];
+      for (let i = 1; i < STREAM.length; i++) {
+        if (STREAM[i][1] > theta) {
+          patchCount++;
+          starts.push(i);
+        }
+      }
+      const avgBytes = STREAM.length / patchCount;
+      const c = chart(svg, {
+        x0: 0, x1: STREAM.length, y0: 0, y1: 4.8,
+        xt: [], yt: [0, 1, 2, 3, 4], yl: (v) => v + "b",
+        ml: 34, mr: 10, mt: 20, mb: 26,
+      });
+      let s = c.s;
+      const barW = (c.W - c.m.l - c.m.r) / STREAM.length;
+      STREAM.forEach(([ch, h], i) => {
+        const x = c.m.l + i * barW;
+        const spike = i > 0 && h > theta;
+        const yTop = c.Y(h);
+        const hPx = c.Y(0) - yTop;
+        s += `<rect x="${(x + 1).toFixed(1)}" y="${yTop.toFixed(1)}" width="${Math.max(2, barW - 2).toFixed(1)}" height="${hPx.toFixed(1)}" rx="2" fill="${spike ? "#f26d7d" : "#42dfa9"}"/>`;
+        if (spike) {
+          s += `<line x1="${x.toFixed(1)}" x2="${x.toFixed(1)}" y1="${c.m.t}" y2="${c.Y(0)}" stroke="#f26d7d" stroke-width="1" opacity=".6"/>`;
+        }
+        if (!c.narrow || i % 2 === 0) {
+          s += `<text x="${(x + barW / 2).toFixed(1)}" y="${c.H - 8}" text-anchor="middle" style="font:600 9px ui-monospace,monospace">${ch === "\n" ? "↵" : ch === " " ? "·" : ch}</text>`;
+        }
+      });
+      const yT = c.Y(theta);
+      s += `<line x1="${c.m.l}" x2="${c.W - c.m.r}" y1="${yT.toFixed(1)}" y2="${yT.toFixed(1)}" stroke="#f5a65b" stroke-width="2" stroke-dasharray="4 3"/>`;
+      s += `<text x="${(c.W - c.m.r - 3).toFixed(1)}" y="${(yT - 5).toFixed(1)}" text-anchor="end" style="fill:#f5a65b;font-size:10px">θ = ${fmtFix(theta, 1)} bits</text>`;
+      s += `<text x="${c.m.l}" y="12" style="font-size:10px">Next-byte entropy (bits) — red spikes start a new BLT patch</text>`;
+      svg.innerHTML = s;
+
+      return {
+        readout: `${patchCount} patches`,
+        value: patchCount,
+        tag: `${fmtFix(avgBytes, 2)} bytes/patch across 32 bytes`,
+        tagCls: avgBytes >= 4 ? "ok" : "warn",
+        insight: `At threshold θ = ${fmtFix(theta, 1)} bits, BLT allocates tight patches to high-entropy digits ("65536") while merging predictable keywords ("range", "train") into single latent steps.`,
+        kv: [
+          ["Dynamic patches", String(patchCount)],
+          ["Mean patch size", `${fmtFix(avgBytes, 2)} B`],
+          ["Relative L² vs bytes", `${fmtFix(Math.pow(patchCount / 32, 2) * 100, 1)}%`],
+          ["Threshold θ", `${fmtFix(theta, 1)} bits`],
+        ],
+      };
+    },
+
+    /* ---------- GUIDE 4: ATTENTION & KERNELS ---------- */
+    pairs(svg, [S]) {
+      const totalPairs = (S * (S + 1)) / 2;
+      const W = svg.clientWidth || 460, H = svg.clientHeight || 274;
+      const narrow = W < 400;
+      const matSize = Math.min(H - 44, narrow ? 150 : 196);
+      const mx = 14, my = 30;
+      const cell = matSize / S;
+      let s = "";
+      s += `<defs><linearGradient id="pfade" gradientUnits="userSpaceOnUse" x1="${mx}" y1="${my}" x2="${mx + matSize}" y2="${my + matSize}"><stop stop-color="#38bdf8"/><stop offset="1" stop-color="#42dfa9"/></linearGradient></defs>`;
+      s += `<text x="${mx}" y="18" class="k" style="font-size:10.5px">Causal triangle (${S}×${S} → ${fmt(totalPairs, 0)} lit pairs)</text>`;
+      s += `<rect x="${mx}" y="${my}" width="${matSize}" height="${matSize}" rx="4" fill="#101826" stroke="#24334a"/>`;
+      for (let i = 0; i < S; i++) {
+        const w = (i + 1) * cell;
+        s += `<rect x="${mx}" y="${(my + i * cell).toFixed(1)}" width="${Math.max(1, w - 0.6).toFixed(1)}" height="${Math.max(1, cell - 0.6).toFixed(1)}" fill="url(#pfade)"/>`;
+      }
+      // SRAM tile overlay (4×4 grid)
+      const tile = matSize / 4;
+      for (let t = 1; t < 4; t++) {
+        s += `<line x1="${(mx + t * tile).toFixed(1)}" x2="${(mx + t * tile).toFixed(1)}" y1="${my}" y2="${my + matSize}" stroke="#080c14" stroke-width="1.2" opacity=".7"/>`;
+        s += `<line x1="${mx}" x2="${mx + matSize}" y1="${(my + t * tile).toFixed(1)}" y2="${(my + t * tile).toFixed(1)}" stroke="#080c14" stroke-width="1.2" opacity=".7"/>`;
+      }
+
+      // Right mini curve: O(S^2) pairs growth from 4 to 64
+      const cx0 = mx + matSize + 24;
+      if (W - cx0 > 120) {
+        const cr = W - 14, ct = 36, cb = H - 30;
+        const X = (v) => cx0 + ((v - 4) / 60) * (cr - cx0);
+        const Y = (v) => cb - (v / 2100) * (cb - ct);
+        s += `<text x="${cx0}" y="18" style="font-size:10px">O(S²) growth (4→64)</text>`;
+        [0, 1000, 2000].forEach((v) => {
+          s += `<line class="g" x1="${cx0}" x2="${cr}" y1="${Y(v).toFixed(1)}" y2="${Y(v).toFixed(1)}"/>`;
+        });
+        const pts = [];
+        for (let k = 4; k <= 64; k += 2) pts.push([k, (k * (k + 1)) / 2]);
+        s += `<path d="${pth(pts, X, Y)}" fill="none" stroke="#f5a65b" stroke-width="2.4"/>`;
+        s += `<circle cx="${X(S).toFixed(1)}" cy="${Y(totalPairs).toFixed(1)}" r="5.5" fill="#42dfa9" stroke="#080c14" stroke-width="1.5"/>`;
+        s += `<text x="${cx0}" y="${cb + 16}" style="font-size:9.5px">S=4</text>`;
+        s += `<text x="${cr}" y="${cb + 16}" text-anchor="end" style="font-size:9.5px">S=64</text>`;
+      }
+      svg.innerHTML = s;
+
+      const dblRatio = ((2 * S + 1) * 2) / (S + 1);
+      return {
+        readout: `${fmt(totalPairs, 0)} pairs`,
+        value: totalPairs,
+        tag: `doubling S multiplies pairs by ${fmtFix(dblRatio, 2)}×`,
+        tagCls: "ok",
+        insight: `Row 1 sees 1 key; row ${S} sees ${S} keys. FlashAttention tiles this lower triangle inside on-chip SRAM so those ${fmt(totalPairs, 0)} scores never spill into HBM.`,
+        kv: [
+          ["Visible pairs", fmt(totalPairs, 0)],
+          ["Full square S²", fmt(S * S, 0)],
+          ["Causal density", `${fmtFix((totalPairs / (S * S)) * 100, 1)}%`],
+          ["Next 2× jump", `${fmtFix(dblRatio, 2)}×`],
+        ],
+      };
+    },
+
+    cache(svg, [exp, ki]) {
+      const heads = 2 ** exp;
+      const pos = ki * 1024;
+      const gib = (2 * 32 * heads * 128 * pos * 2) / 2 ** 30;
+      const mhaGib = (2 * 32 * 32 * 128 * pos * 2) / 2 ** 30;
+      const mlaGib = (32 * 576 * pos * 2) / 2 ** 30;
+
+      const W = svg.clientWidth || 460, H = svg.clientHeight || 300, px = 14, bw = W - px * 2;
+      let s = "";
+      // Top bars: MHA vs GQA vs MLA
+      const maxG = Math.max(4, mhaGib);
+      s += `<text x="${px}" y="18" class="k" style="font-size:11px">KV cache @ ${fmt(pos, 0)} tokens (32 layers, BF16, 1 sequence)</text>`;
+      [
+        ["MHA baseline (32 KV heads)", mhaGib, "#f26d7d", 34],
+        [`Your GQA (${heads} KV head${heads === 1 ? "" : "s"}, ${32 / heads}× sharing)`, gib, "#42dfa9", 78],
+        ["DeepSeek MLA latent (576 dim)", mlaGib, "#38bdf8", 122],
+      ].forEach(([lbl, val, col, y]) => {
+        s += `<text x="${px}" y="${y}" style="fill:#c2cde0;stroke:none;font:500 10.8px Manrope,sans-serif">${lbl}</text>`;
+        s += `<text x="${W - px}" y="${y}" text-anchor="end" style="fill:${col};stroke:none;font:600 11px ui-monospace,monospace">${fmtFix(val, 2)} GiB</text>`;
+        s += `<rect x="${px}" y="${y + 6}" width="${bw.toFixed(1)}" height="16" rx="4" fill="#131c2b"/>`;
+        s += `<rect x="${px}" y="${y + 6}" width="${Math.max(4, (val / maxG) * bw).toFixed(1)}" height="16" rx="4" fill="${col}"/>`;
+      });
+
+      // Bottom scaling curve 1 Ki -> 64 Ki
+      const ml = 46, mr = 16, mt = 176, mb = 28;
+      const yMax = Math.max(8, (2 * 32 * 32 * 128 * 64 * 1024 * 2) / 2 ** 30);
+      const X = (v) => ml + ((v - 1) / 63) * (W - ml - mr);
+      const Y = (v) => H - mb - (v / yMax) * (H - mt - mb);
+      s += `<text x="${ml}" y="${mt - 8}" style="font-size:10px">Linear KV growth from 1K to 64K tokens (GiB)</text>`;
+      [0, 16, 32].forEach((v) => {
+        s += `<line class="g" x1="${ml}" x2="${W - mr}" y1="${Y(v).toFixed(1)}" y2="${Y(v).toFixed(1)}"/><text x="${ml - 6}" y="${(Y(v) + 4).toFixed(1)}" text-anchor="end">${v}G</text>`;
+      });
+      [1, 16, 32, 64].forEach((k) => {
+        s += `<text x="${X(k).toFixed(1)}" y="${H - mb + 17}" text-anchor="${k === 64 ? "end" : k === 1 ? "start" : "middle"}">${k}K</text>`;
+      });
+      const pMha = [[1, (2 * 32 * 32 * 128 * 1024 * 2) / 2 ** 30], [64, yMax]];
+      const pGqa = [[1, (2 * 32 * heads * 128 * 1024 * 2) / 2 ** 30], [64, (2 * 32 * heads * 128 * 64 * 1024 * 2) / 2 ** 30]];
+      const pMla = [[1, (32 * 576 * 1024 * 2) / 2 ** 30], [64, (32 * 576 * 64 * 1024 * 2) / 2 ** 30]];
+      s += `<path d="${pth(pMha, X, Y)}" fill="none" stroke="#f26d7d" stroke-width="2" stroke-dasharray="4 3"/>`;
+      s += `<path d="${pth(pGqa, X, Y)}" fill="none" stroke="#42dfa9" stroke-width="2.6"/>`;
+      s += `<path d="${pth(pMla, X, Y)}" fill="none" stroke="#38bdf8" stroke-width="2"/>`;
+      s += `<circle cx="${X(ki).toFixed(1)}" cy="${Y(gib).toFixed(1)}" r="5.5" fill="#42dfa9" stroke="#080c14" stroke-width="1.5"/>`;
+      svg.innerHTML = s;
+
+      return {
+        readout: `${fmt(gib, 2)} GiB`,
+        value: gib,
+        tag: `${fmt((heads / 32) * 100, 1)}% of MHA cache (${32 / heads} query heads / KV head)`,
+        tagCls: heads <= 8 ? "ok" : "warn",
+        insight: `At ${fmt(pos, 0)} tokens, ${heads} KV heads store ${fmtFix(gib, 2)} GiB vs. ${fmtFix(mhaGib, 2)} GiB for MHA—while DeepSeek MLA's 576-dim compressed latent needs only ${fmtFix(mlaGib, 2)} GiB.`,
+        kv: [
+          ["Active GQA cache", `${fmtFix(gib, 2)} GiB`],
+          ["MHA (32 KV) cache", `${fmtFix(mhaGib, 2)} GiB`],
+          ["MLA latent equiv.", `${fmtFix(mlaGib, 2)} GiB`],
+          ["Max users in 40 GiB", fmt(Math.floor(40 / gib), 0)],
+        ],
+      };
+    },
+
+    window(svg, [ki]) {
+      const S = ki * 1024;
+      const full = 30 * S;
+      const kept = 25 * Math.min(S, 1024) + 5 * S;
+      const pct = (kept / full) * 100;
+
+      const W = svg.clientWidth || 460, H = svg.clientHeight || 274, px = 14, bw = W - px * 2;
+      let s = "";
+      s += `<text x="${px}" y="18" class="k" style="font-size:11px">30-layer retention map @ ${ki} Ki tokens (5:1 local/global)</text>`;
+      const topY = 30, mapH = 88;
+      const colW = bw / 30;
+      for (let i = 0; i < 30; i++) {
+        const isGlobal = (i + 1) % 6 === 0;
+        const frac = isGlobal ? 1 : Math.min(1, 1024 / S);
+        const bh = Math.max(4, frac * mapH);
+        const x = px + i * colW;
+        s += `<rect x="${(x + 1).toFixed(1)}" y="${topY}" width="${Math.max(3, colW - 2).toFixed(1)}" height="${mapH}" rx="2" fill="#131c2b"/>`;
+        s += `<rect x="${(x + 1).toFixed(1)}" y="${(topY + mapH - bh).toFixed(1)}" width="${Math.max(3, colW - 2).toFixed(1)}" height="${bh.toFixed(1)}" rx="2" fill="${isGlobal ? "#38bdf8" : "#42dfa9"}"/>`;
+      }
+      s += `<text x="${px}" y="${topY + mapH + 14}" style="font-size:9.5px">Layer 1 → Layer 30 (every 6th layer is global blue; others cap at 1,024 tokens)</text>`;
+
+      // Bottom curve: Retained % vs context 1K -> 64K
+      const ml = 42, mr = 16, mt = 160, mb = 26;
+      const X = (v) => ml + ((v - 1) / 63) * (W - ml - mr);
+      const Y = (v) => H - mb - (v / 100) * (H - mt - mb);
+      [0, 16.7, 50, 100].forEach((v) => {
+        s += `<line class="g" x1="${ml}" x2="${W - mr}" y1="${Y(v).toFixed(1)}" y2="${Y(v).toFixed(1)}"/><text x="${ml - 6}" y="${(Y(v) + 4).toFixed(1)}" text-anchor="end">${v === 16.7 ? "1/6" : v + "%"}</text>`;
+      });
+      const pts = [];
+      for (let k = 1; k <= 64; k += 1) pts.push([k, ((25 + 5 * k) / (30 * k)) * 100]);
+      s += `<path d="${pth(pts, X, Y)}" fill="none" stroke="#f5a65b" stroke-width="2.5"/>`;
+      s += `<circle cx="${X(ki).toFixed(1)}" cy="${Y(pct).toFixed(1)}" r="5.5" fill="#42dfa9" stroke="#080c14" stroke-width="1.5"/>`;
+      svg.innerHTML = s;
+
+      return {
+        readout: `${fmt(pct, 2)}% retained`,
+        value: kept,
+        tag: `${fmt(kept, 0)} of ${fmt(full, 0)} layer-token slots kept`,
+        tagCls: "ok",
+        insight: `Five global layers retain ${fmt(5 * S, 0)} positions; the 25 local layers cap at ${fmt(25 * Math.min(S, 1024), 0)}. As context grows, retained KV memory approaches 1/6 (16.7%).`,
+        kv: [
+          ["Retained slots", fmt(kept, 0)],
+          ["All-global slots", fmt(full, 0)],
+          ["KV reduction", `${fmtFix(full / kept, 2)}×`],
+          ["Asymptotic floor", "16.67% (1/6)"],
+        ],
+      };
+    },
+
+    kernels(svg, [bsKi, vk]) {
+      const bs = bsKi * 1024;
+      const V = vk * 1000;
+      const naiveGb = (bs * V * 8) / 1e9; // FP32 logits + grad
+      const fusedGb = (2048 * V * 8) / 1e9; // 2,048-token chunked FLCE
+      const saving = naiveGb / fusedGb;
+
+      const W = svg.clientWidth || 460, H = svg.clientHeight || 274, px = 14, bw = W - px * 2;
+      let s = "";
+      const cap = Math.max(85, naiveGb * 1.12);
+      s += `<text x="${px}" y="20" class="k" style="font-size:11px">FP32 logit + gradient peak memory vs. 80 GB H100</text>`;
+      const bars = [
+        ["Naive PyTorch [B, S, V] FP32", naiveGb, naiveGb > 64 ? "#f26d7d" : "#f5a65b", 46],
+        ["Liger Fused Linear Cross-Entropy", fusedGb, "#42dfa9", 118],
+      ];
+      bars.forEach(([lbl, val, col, y]) => {
+        s += `<text x="${px}" y="${y - 8}" style="fill:#c2cde0;stroke:none;font:600 11px Manrope,sans-serif">${lbl}</text>`;
+        s += `<text x="${W - px}" y="${y - 8}" text-anchor="end" style="fill:${col};stroke:none;font:700 11.5px ui-monospace,monospace">${fmtFix(val, 2)} GB</text>`;
+        s += `<rect x="${px}" y="${y}" width="${bw.toFixed(1)}" height="32" rx="6" fill="#131c2b"/>`;
+        s += `<rect x="${px}" y="${y}" width="${Math.max(5, (val / cap) * bw).toFixed(1)}" height="32" rx="6" fill="${col}"/>`;
+      });
+      const x80 = px + (80 / cap) * bw;
+      s += `<line x1="${x80.toFixed(1)}" x2="${x80.toFixed(1)}" y1="36" y2="165" stroke="#f5a65b" stroke-width="2" stroke-dasharray="4 3"/>`;
+      s += `<text x="${Math.min(W - px, x80 + 4).toFixed(1)}" y="176" text-anchor="${x80 > W - 90 ? "end" : "start"}" style="fill:#f5a65b;stroke:none;font:700 10px ui-monospace,monospace">80 GB H100 CEILING</text>`;
+
+      // Bottom callout
+      s += `<rect x="${px}" y="196" width="${bw.toFixed(1)}" height="58" rx="8" fill="#0f1724" stroke="#243248"/>`;
+      s += `<text x="${px + 12}" y="220" style="fill:#eef4fc;stroke:none;font:700 13px ui-monospace,monospace">Chunked FLCE cuts logit peak ${fmtFix(saving, 1)}× (saves ${fmtFix(naiveGb - fusedGb, 1)} GB)</text>`;
+      s += `<text x="${px + 12}" y="240" style="fill:#98abc4;stroke:none;font:500 11px Manrope,sans-serif">Micro-batch ${fmt(bs, 0)} tok × ${vk}k vocab = ${fmtFix((bs * V) / 1e9, 2)}B logit floats per step</text>`;
+      svg.innerHTML = s;
+
+      return {
+        readout: `${fmtFix(naiveGb, 1)} GB`,
+        value: naiveGb,
+        tag: naiveGb > 64 ? `blows past 80 GB H100! Fused needs ${fmtFix(fusedGb, 2)} GB` : `fused kernel drops this to ${fmtFix(fusedGb, 2)} GB`,
+        tagCls: naiveGb > 64 ? "warn" : "ok",
+        insight: `Materializing FP32 logits and gradients for ${fmt(bs, 0)} tokens × ${vk}k vocab consumes ${fmtFix(naiveGb, 2)} GB before layer weights or optimizer state.`,
+        kv: [
+          ["Naive logits+grad", `${fmtFix(naiveGb, 2)} GB`],
+          ["Liger FLCE (2K chunk)", `${fmtFix(fusedGb, 2)} GB`],
+          ["VRAM saved", `${fmtFix(naiveGb - fusedGb, 2)} GB`],
+          ["Peak reduction", `${fmtFix(saving, 1)}×`],
+        ],
+      };
+    },
+
+    /* ---------- GUIDE 5: POST-TRAINING & PERSONAL LLMS ---------- */
+    rollouts(svg, [G, Lout]) {
+      const tokens = 128 * G * Lout;
+      const budget = 500000;
+      const decShare = ((2 / 0.18) / (2 / 0.18 + 6 / 0.4)) * 100;
+
+      const W = svg.clientWidth || 460, H = svg.clientHeight || 274, px = 14, bw = W - px * 2;
+      let s = "";
+      const maxT = Math.max(budget * 1.25, tokens * 1.1);
+      s += `<text x="${px}" y="20" class="k" style="font-size:11px">Generated tokens per step (128 prompts × ${G} rollouts × ${Lout} tok)</text>`;
+      const y1 = 36, bh = 34;
+      s += `<rect x="${px}" y="${y1}" width="${bw.toFixed(1)}" height="${bh}" rx="6" fill="#131c2b"/>`;
+      s += `<rect x="${px}" y="${y1}" width="${Math.min(bw, (tokens / maxT) * bw).toFixed(1)}" height="${bh}" rx="6" fill="${tokens <= budget ? "#42dfa9" : "#f26d7d"}"/>`;
+      const xBud = px + (budget / maxT) * bw;
+      s += `<line x1="${xBud.toFixed(1)}" x2="${xBud.toFixed(1)}" y1="${y1 - 6}" y2="${y1 + bh + 16}" stroke="#f5a65b" stroke-width="2" stroke-dasharray="4 3"/>`;
+      s += `<text x="${Math.min(W - px, xBud + 4).toFixed(1)}" y="${y1 + bh + 15}" text-anchor="${xBud > W - 110 ? "end" : "start"}" style="fill:#f5a65b;stroke:none;font:700 10px ui-monospace,monospace">500K BUDGET</text>`;
+      s += `<text x="${px + 10}" y="${y1 + 21}" style="fill:#06121b;stroke:none;font:700 11px ui-monospace,monospace">${fmt(tokens, 0)} tok</text>`;
+
+      // Bar 2: Decode vs Update GPU-hour split
+      const y2 = 124;
+      const dW = (decShare / 100) * bw;
+      s += `<text x="${px}" y="${y2 - 8}" class="k" style="font-size:11px">Modeled GPU-hour split (decode 2N @ 18% MFU vs. update 6N @ 40% MFU)</text>`;
+      s += `<rect x="${px}" y="${y2}" width="${dW.toFixed(1)}" height="32" rx="6" fill="#38bdf8"/>`;
+      s += `<rect x="${(px + dW + 3).toFixed(1)}" y="${y2}" width="${(bw - dW - 3).toFixed(1)}" height="32" rx="6" fill="#b4a0ff"/>`;
+      s += `<text x="${(px + dW / 2).toFixed(1)}" y="${y2 + 20}" text-anchor="middle" style="fill:#06121b;stroke:none;font:700 10.5px ui-monospace,monospace">DECODE ${fmtFix(decShare, 1)}%</text>`;
+      s += `<text x="${(px + dW + (bw - dW) / 2).toFixed(1)}" y="${y2 + 20}" text-anchor="middle" style="fill:#06121b;stroke:none;font:700 10.5px ui-monospace,monospace">UPDATE ${fmtFix(100 - decShare, 1)}%</text>`;
+
+      // Bottom summary box: 1,000-step scale
+      s += `<rect x="${px}" y="186" width="${bw.toFixed(1)}" height="66" rx="8" fill="#0f1724" stroke="#243248"/>`;
+      s += `<text x="${px + 12}" y="210" style="fill:#eef4fc;stroke:none;font:700 12.5px ui-monospace,monospace">Across 1,000 RL steps: ${fmtFix((tokens * 1000) / 1e9, 2)}B rollout tokens generated</text>`;
+      s += `<text x="${px + 12}" y="232" style="fill:#98abc4;stroke:none;font:500 11px Manrope,sans-serif">Max group size inside 500k cap at ${Lout} tok/answer: G = ${Math.floor(budget / (128 * Lout))}</text>`;
+      svg.innerHTML = s;
+
+      return {
+        readout: `${fmt(tokens, 0)} tokens`,
+        value: tokens,
+        tag: tokens <= budget ? `${fmt(budget - tokens, 0)} tokens under 500k cap` : `${fmt(tokens - budget, 0)} tokens over 500k cap`,
+        tagCls: tokens <= budget ? "ok" : "warn",
+        insight: `${fmt(128 * G, 0)} completions averaging ${Lout} tokens generate ${fmt(tokens, 0)} tokens for a single RL update—making inference throughput the primary lever in GRPO.`,
+        kv: [
+          ["Completions / step", fmt(128 * G, 0)],
+          ["Output tokens", fmt(tokens, 0)],
+          ["Max G in 500k cap", String(Math.floor(budget / (128 * Lout)))],
+          ["1,000-step volume", `${fmtFix((tokens * 1000) / 1e9, 2)}B tok`],
+        ],
+      };
+    },
+
+    odds(svg, [k, pPct, vPct]) {
+      const p = pPct / 100;
+      const v = vPct / 100;
+      const passAt = (kk) => (1 - Math.pow(1 - p, kk)) * 100;
+      // Imperfect verifier interpolates between random pick (p) at v=0.5 and oracle (pass@k) at v=1.0
+      const effAcc = (kk) => {
+        const cov = passAt(kk);
+        const skill = Math.max(0, (v - 0.5) / 0.5);
+        return pPct + (cov - pPct) * Math.pow(skill, 1.4);
+      };
+      const cov = passAt(k);
+      const sel = effAcc(k);
+
+      const c = chart(svg, {
+        x0: 1, x1: 16, y0: 0, y1: 105,
+        xt: [1, 4, 8, 12, 16], xl: (x) => "k=" + x,
+        yt: [0, 25, 50, 75, 100], yl: (y) => y + "%",
+        ml: 42, mr: 16, mt: 20, mb: 28,
+      });
+      let s = c.s;
+      s += `<line x1="${c.m.l}" x2="${c.W - c.m.r}" y1="${c.Y(pPct).toFixed(1)}" y2="${c.Y(pPct).toFixed(1)}" stroke="#f5a65b" stroke-dasharray="4 3"/>`;
+      const pOrc = [], pSel = [];
+      for (let kk = 1; kk <= 16; kk++) {
+        pOrc.push([kk, passAt(kk)]);
+        pSel.push([kk, effAcc(kk)]);
+      }
+      s += `<path d="${pth(pOrc, c.X, c.Y)}" fill="none" stroke="#42dfa9" stroke-width="2.6"/>`;
+      s += `<path d="${pth(pSel, c.X, c.Y)}" fill="none" stroke="#38bdf8" stroke-width="2.4" stroke-dasharray="6 3"/>`;
+      s += `<circle cx="${c.X(k).toFixed(1)}" cy="${c.Y(cov).toFixed(1)}" r="5.5" fill="#42dfa9" stroke="#080c14" stroke-width="1.5"/>`;
+      s += `<circle cx="${c.X(k).toFixed(1)}" cy="${c.Y(sel).toFixed(1)}" r="5" fill="#38bdf8" stroke="#080c14" stroke-width="1.5"/>`;
+      s += `<text x="${c.m.l}" y="12" style="font-size:10px">Oracle pass@k (green) vs. imperfect verifier selection (blue)</text>`;
+      svg.innerHTML = s;
+
+      return {
+        readout: `${fmt(cov, 3)}% success`,
+        value: cov,
+        tag: vPct === 100 ? "oracle verifier captures full pass@k" : `${fmtFix(sel, 1)}% delivered to user (${fmtFix(cov - sel, 1)} pt verifier gap)`,
+        tagCls: cov - sel < 10 ? "ok" : "warn",
+        insight: `With k=${k} independent tries at p=${pPct}%, oracle coverage hits ${fmt(cov, 2)}%. An imperfect ${vPct}% verifier leaves ${fmtFix(cov - sel, 1)} percentage points on the table.`,
+        kv: [
+          ["Oracle pass@k", `${fmtFix(cov, 2)}%`],
+          ["Selected accuracy", `${fmtFix(sel, 1)}%`],
+          ["All attempts miss", `${fmtFix(100 - cov, 2)}%`],
+          ["Next attempt gain", `+${fmtFix(((100 - cov) * pPct) / 100, 2)} pt`],
+        ],
+      };
+    },
+
+    adapter(svg, [r]) {
+      const full = 4096 * 4096;
+      const lora = 2 * 4096 * r;
+      const pct = (lora / full) * 100;
+      const kib = (lora * 2) / 1024;
+      const disk8bMb = 2.6 * r; // rough 8B all-linear BF16 adapter size (~42 MB at r=16)
+
+      const W = svg.clientWidth || 460, H = svg.clientHeight || 274, px = 14, bw = W - px * 2;
+      let s = "";
+      s += `<text x="${px}" y="18" class="k" style="font-size:11px">Matrix geometry: frozen W₀ (4096×4096) vs. LoRA B·A (rank r=${r})</text>`;
+      const sq = 112, sx = px + 6, sy = 34;
+      s += `<rect x="${sx}" y="${sy}" width="${sq}" height="${sq}" rx="5" fill="#1b2638" stroke="#364a66"/>`;
+      s += `<text x="${sx + sq / 2}" y="${sy + sq / 2 - 4}" text-anchor="middle" style="fill:#98abc4;stroke:none;font:700 12px ui-monospace,monospace">W₀ frozen</text>`;
+      s += `<text x="${sx + sq / 2}" y="${sy + sq / 2 + 14}" text-anchor="middle" style="fill:#7c90ac;stroke:none;font:600 10px ui-monospace,monospace">16.78M</text>`;
+
+      // "+" sign
+      const pxPlus = sx + sq + 22;
+      s += `<text x="${pxPlus}" y="${sy + sq / 2 + 5}" text-anchor="middle" style="fill:#eef4fc;stroke:none;font:700 18px ui-monospace,monospace">+</text>`;
+
+      // Thin ribbons B (4096 x r) and A (r x 4096) visually scaled
+      const rib = Math.max(6, Math.min(34, (r / 128) * 34));
+      const bx = pxPlus + 22;
+      s += `<rect x="${bx}" y="${sy}" width="${rib.toFixed(1)}" height="${sq}" rx="3" fill="#42dfa9"/>`;
+      s += `<text x="${(bx + rib / 2).toFixed(1)}" y="${sy + sq + 14}" text-anchor="middle" style="fill:#42dfa9;stroke:none;font:700 10px ui-monospace,monospace">B</text>`;
+      const ax = bx + rib + 18;
+      if (ax + sq <= W - 10) {
+        s += `<rect x="${ax.toFixed(1)}" y="${(sy + (sq - rib) / 2).toFixed(1)}" width="${sq}" height="${rib.toFixed(1)}" rx="3" fill="#38bdf8"/>`;
+        s += `<text x="${(ax + sq / 2).toFixed(1)}" y="${sy + sq + 14}" text-anchor="middle" style="fill:#38bdf8;stroke:none;font:700 10px ui-monospace,monospace">A (${r}×4096)</text>`;
+      }
+
+      // Bottom comparison: 8B full AdamW vs QLoRA training VRAM
+      const y2 = 186;
+      s += `<text x="${px}" y="${y2}" style="fill:#c2cde0;stroke:none;font:600 10.5px ui-monospace,monospace">FULL 8B MODEL TRAINING VRAM: ADAMW (128 GB) VS. QLORA (4-BIT BASE + RANK ${r})</text>`;
+      const qloraGb = 4.5 + (disk8bMb * 8) / 1000;
+      s += `<rect x="${px}" y="${y2 + 12}" width="${bw.toFixed(1)}" height="18" rx="4" fill="#2a384e"/>`;
+      s += `<text x="${W - px - 6}" y="${y2 + 25}" text-anchor="end" style="fill:#b9c8de;stroke:none;font:600 10px ui-monospace,monospace">Full AdamW: 128 GB</text>`;
+      s += `<rect x="${px}" y="${y2 + 38}" width="${Math.max(16, (qloraGb / 128) * bw).toFixed(1)}" height="18" rx="4" fill="#42dfa9"/>`;
+      s += `<text x="${(px + Math.max(16, (qloraGb / 128) * bw) + 8).toFixed(1)}" y="${y2 + 51}" style="fill:#42dfa9;stroke:none;font:700 10.5px ui-monospace,monospace">QLoRA: ~${fmtFix(qloraGb, 1)} GB (disk ~${fmt(disk8bMb, 0)} MB)</text>`;
+      svg.innerHTML = s;
+
+      return {
+        readout: `${fmt(lora, 0)} weights`,
+        value: lora,
+        tag: `${fmt(pct, 3)}% of full 4,096² projection (${fmt(kib, 0)} KiB BF16)`,
+        tagCls: "ok",
+        insight: `A rank-${r} adapter on one projection trains ${fmt(lora, 0)} weights (${fmt(kib, 0)} KiB). Across all linear layers of an 8B model, the full personal adapter fits in ~${fmt(disk8bMb, 0)} MB.`,
+        kv: [
+          ["Trainable weights", fmt(lora, 0)],
+          ["Share of W₀", `${fmt(pct, 3)}%`],
+          ["1-layer BF16 size", `${fmt(kib, 0)} KiB`],
+          ["Est. 8B adapter", `~${fmt(disk8bMb, 0)} MB`],
+        ],
+      };
+    },
+
+    personal(svg, [nEx, niche]) {
+      // Illustrative win-rate (%) vs generic median model across feedback budget 10..500
+      const persona = (x) => 52 + 2.5 * (1 - niche / 12);
+      const icl = (x) => 56 + 13 * (1 - Math.exp(-x / 18)) - 0.5 * Math.max(0, niche - 6);
+      const dirichlet = (x) => 54 + (16 + niche * 0.7) * (1 - Math.exp(-x / 65));
+      const dpo = (x) => 51 + (22 + niche * 1.4) * (1 - Math.exp(-x / 135));
+
+      const vP = persona(nEx), vI = icl(nEx), vR = dirichlet(nEx), vD = dpo(nEx);
+      const best = Math.max(vI, vR, vD);
+      const winner = best === vD ? "QLoRA + DPO / GAP-DPO" : best === vR ? "Dirichlet reward routing" : "Winning-Only ICL";
+
+      const c = chart(svg, {
+        x0: 10, x1: 500, y0: 48, y1: 92,
+        xt: [10, 100, 200, 350, 500], xl: (v) => v + " ex",
+        yt: [50, 60, 70, 80, 90], yl: (v) => v + "%",
+        ml: 42, mr: 16, mt: 20, mb: 28,
+      });
+      let s = c.s;
+      const curves = [
+        [persona, "#f5a65b", "4 3", 1.8],
+        [icl, "#b4a0ff", "", 2.2],
+        [dirichlet, "#38bdf8", "", 2.4],
+        [dpo, "#42dfa9", "", 2.8],
+      ];
+      curves.forEach(([fn, col, dash, w]) => {
+        const pts = [];
+        for (let x = 10; x <= 500; x += 10) pts.push([x, fn(x)]);
+        s += `<path d="${pth(pts, c.X, c.Y)}" fill="none" stroke="${col}" stroke-width="${w}" ${dash ? `stroke-dasharray="${dash}"` : ""}/>`;
+      });
+      const cx = c.X(nEx);
+      s += `<line x1="${cx.toFixed(1)}" x2="${cx.toFixed(1)}" y1="${c.m.t}" y2="${c.Y(48)}" stroke="#98abc4" stroke-dasharray="2 3"/>`;
+      [[vI, "#b4a0ff"], [vR, "#38bdf8"], [vD, "#42dfa9"]].forEach(([val, col]) => {
+        s += `<circle cx="${cx.toFixed(1)}" cy="${c.Y(val).toFixed(1)}" r="5" fill="${col}" stroke="#080c14" stroke-width="1.4"/>`;
+      });
+      s += `<text x="${c.m.l}" y="12" style="font-size:10px">Illustrative personal win-rate (%) vs. number of user choices</text>`;
+      svg.innerHTML = s;
+
+      return {
+        readout: `${fmtFix(best, 1)}% win-rate`,
+        value: best,
+        tag: `best strategy here: ${winner}`,
+        tagCls: "ok",
+        insight: `With ${nEx} personal choices and taste distinctiveness ${niche}/10, ${winner} leads (+${fmtFix(best - vP, 1)} pts over generic persona prompting).`,
+        kv: [
+          ["Winning-Only ICL", `${fmtFix(vI, 1)}%`],
+          ["Dirichlet routing", `${fmtFix(vR, 1)}%`],
+          ["QLoRA + DPO", `${fmtFix(vD, 1)}%`],
+          ["Persona baseline", `${fmtFix(vP, 1)}%`],
+        ],
+      };
+    },
+  };
+
+  for (const lab of document.querySelectorAll(".tool.lab")) {
+    const fn = LABS[lab.id];
+    if (!fn) continue;
+    const fields = [...lab.querySelectorAll('input[type="range"]')];
+    const svg = lab.querySelector(".lab-svg");
+    const readout = lab.querySelector(".readout");
+    const tag = lab.querySelector(".tag");
+    const insight = lab.querySelector(".insight");
+    const kvEl = lab.querySelector(".kv");
+    const presets = [...lab.querySelectorAll("[data-preset]")];
+
+    const update = () => {
+      fields.forEach((f) => {
+        const out = f.parentElement.querySelector("output");
+        if (out) out.textContent = fmt(f.valueAsNumber, f.step && f.step.includes(".") ? 1 : 0) + (f.dataset.unit || "");
+      });
+      const res = fn(svg, fields.map((f) => f.valueAsNumber));
+      readout.textContent = res.readout;
+      readout.dataset.value = res.value;
+      if (tag) {
+        tag.textContent = res.tag;
+        tag.className = "tag " + (res.tagCls || "");
+      }
+      if (insight) insight.textContent = res.insight;
+      if (kvEl && res.kv) kvEl.innerHTML = kvHtml(res.kv);
+    };
+
+    fields.forEach((f) => f.addEventListener("input", () => {
+      presets.forEach((b) => b.setAttribute("aria-pressed", "false"));
+      update();
+    }));
+
+    presets.forEach((btn) => {
+      btn.onclick = () => {
+        const vals = btn.dataset.preset.split(",");
+        fields.forEach((f, i) => {
+          if (vals[i] !== undefined) f.value = vals[i];
+        });
+        presets.forEach((b) => b.setAttribute("aria-pressed", b === btn ? "true" : "false"));
+        update();
+      };
+    });
+
+    const reset = lab.querySelector(".reset");
+    if (reset) {
+      reset.onclick = () => {
+        fields.forEach((f) => {
+          f.value = f.defaultValue;
+        });
+        presets.forEach((b) => b.setAttribute("aria-pressed", "false"));
+        update();
+      };
+    }
+
+    if (svg && "ResizeObserver" in window) new ResizeObserver(update).observe(svg);
+    update();
+  }
+
+  /* =====================================================================
+     4. PRACTICE QUESTIONS
+     ===================================================================== */
+  for (const quiz of document.querySelectorAll(".question")) {
+    const choices = [...quiz.querySelectorAll("button")];
+    choices.forEach((choice, i) => {
+      choice.onclick = () => {
         const correct = Number(quiz.dataset.answer);
         choices.forEach((c, k) => {
-          c.setAttribute("aria-pressed", i === k);
+          c.setAttribute("aria-pressed", i === k ? "true" : "false");
           c.classList.toggle("correct", k === correct);
         });
         quiz.querySelector(".answer").textContent =
           (correct === i ? "Correct. " : "The answer is " + choices[correct].textContent + ". ") +
           quiz.dataset.why;
-      }),
-  );
-}
+      };
+    });
+  }
+
+  /* =====================================================================
+     5. STICKY TOC SCROLL SPY
+     ===================================================================== */
+  const tocLinks = [...document.querySelectorAll("nav.toc a")];
+  if (tocLinks.length && "IntersectionObserver" in window) {
+    const map = new Map(
+      tocLinks
+        .map((a) => [document.getElementById(a.getAttribute("href").slice(1)), a])
+        .filter(([el]) => el),
+    );
+    const obs = new IntersectionObserver(
+      (entries) => {
+        for (const e of entries) {
+          if (e.isIntersecting) {
+            tocLinks.forEach((a) => a.classList.remove("on"));
+            const link = map.get(e.target);
+            if (link) link.classList.add("on");
+          }
+        }
+      },
+      { rootMargin: "-20% 0px -65% 0px", threshold: 0 },
+    );
+    map.forEach((_, sec) => obs.observe(sec));
+  }
+})();

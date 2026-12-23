@@ -4,7 +4,7 @@ const terms = "https://info.arxiv.org/help/api/tou.html";
 const story =
   "https://www.nytimes.com/2026/12/21/business/openai-agents-experiment-model-wedding-daughter.html";
 const credit =
-  '<p class="credit">Research credit belongs to the original authors. Assembled by <a href="https://ashita.ai">Evan Volgas (ashita.ai)</a>. We used Antigravity, Codex, and Kimi with OpenCode to help build and verify these guides. <a href="by-the-numbers/#verification">Disclosure and checks</a> · <a href="by-the-numbers/#corrections">Public revisions</a> · <a href="#contribute">Suggest a correction →</a></p>';
+  '<p class="credit">Research credit belongs to the original authors linked above. We used Antigravity, Codex, and Kimi with OpenCode to help build and verify these guides. <a href="by-the-numbers/#verification">Methods and checks</a> · <a href="by-the-numbers/#corrections">Public revisions</a> · <a href="#contribute">Suggest a correction →</a></p>';
 const guides = [
   {
     id: "compute",
@@ -389,24 +389,32 @@ function showTool(id) {
 }
 function about() {
   $("page").innerHTML =
-    '<article class="copy"><h1>About Open Pretraining</h1><p class="intro">We connect the research behind language models to decisions you can test in a training run. Our smallest research department is a browser tab.</p>' +
-    '<p><a href="manifesto/">Read our manifesto for open weights and public research →</a></p><h2>Where the papers come from</h2><p>The <a href="' +
-    repo +
-    '/blob/main/CATALOG.md">curated catalog</a> covers nine topics. Search titles, authors, arXiv IDs, and abstracts. The default order starts with selected foundational papers, then lists the remaining records by submission date.</p>' +
-    '<p>Descriptive metadata, including abstracts, comes from <a href="' +
-    terms +
-    '">arXiv under CC0</a>. Each paper has its own license on arXiv. This independent project has no affiliation with arXiv.</p>' +
-    '<div class="actions"><a class="btn" href="abstracts.txt" download>Abstracts · TXT ↓</a><a class="btn" href="abstracts.jsonl" download>Abstracts · JSONL ↓</a></div>' +
-    '<h2>How to check an estimate</h2><p>Every calculator shows its assumptions. Follow the cited papers, then compare the estimate with a measured run using the <a href="' +
-    repo +
-    '">PyTorch trainer</a>. The <a href="' +
-    repo +
-    '/tree/main/configs">model configurations</a> supply the Nano, Small and Medium budgets.</p>' +
-    "<h2>How the guides were made</h2>" +
-    credit +
-    '<p>Original project materials use <a href="' +
+    '<article class="copy"><h1>About Open Pretraining</h1><p class="intro">Every modern language model stands on decades of open research: public papers, public benchmarks, public kernels, and public postmortems of runs that caught fire at 3 a.m. Our smallest research department is a browser tab.</p>' +
+    '<h2>Why open research is not optional</h2>' +
+    '<p>Science works because an outsider with a notebook and one GPU can check a claim, spot a missing factor of two, or try an idea the incumbent dismissed. Transformers, AdamW, FlashAttention, Chinchilla scaling, LoRA, and GQA all came from researchers publishing enough detail for strangers to reproduce, break, and improve their work. When the tools of inquiry stay public, errors get found faster and progress spreads across universities, independent labs, and small teams instead of pooling inside three corporate offices.</p>' +
+    '<h2>Why this site exists right now</h2>' +
+    '<p>On December 18, 2026, <a href="https://www.anthropic.com/news/expanding-safeguards-ai-research">Anthropic announced</a> that starting with its next Opus model it will block public users from conducting LLM pretraining research—covering data, tokenizers, architectures, optimizers, and scaling, at every model size—and route those prompts back to an older model. The same post acknowledged that Anthropic had earlier deployed a safeguard that silently degraded answers without telling users. Meanwhile, Anthropic keeps its own internal research models uncapped. Alongside that, Anthropic and OpenAI jointly tightened restrictions on <a href="https://www.anthropic.com/news/joint-statement-cryptography">cryptography research</a>, drawing pushback from the <a href="https://www.eff.org/deeplinks/2026/12/cryptography-research-ban-openai-and-anthropic-doesnt-make-us-safer">EFF</a> and independent security researchers who rely on open analysis to find and patch flaws before attackers exploit them.</p>' +
+    '<p>We take safety seriously. We also know the difference between safety and pulling up the ladder. Deciding that recursive self-improvement is a grave threat to humanity—except during business hours inside one company’s own offices—is not a neutral safety standard. As industry critics noted in coverage from <a href="https://techcrunch.com/2026/12/19/is-anthropic-restricting-ai-research-for-safety-or-to-kneecap-its-competitors/">TechCrunch</a> and <a href="https://www.axios.com/2026/12/20/anthropic-claude-research-nvidia-musk-ai">Axios</a>, building a multibillion-dollar business on top of the public commons and then deliberately crippling your public tools so others cannot study the same craft is, plainly put, not cool.</p>' +
+    '<h2>In the spirit of MIT + NO CLAUDE</h2>' +
+    '<p>This project is built in the spirit of <a href="https://github.com/the-shop/mitnc">MITNC (MIT + NO CLAUDE)</a>: open science is a two-way street. Original materials here use <a href="' +
     siteRepo +
-    '/blob/main/LICENSE">NROPL v1.0</a>. Manrope is distributed under the <a href="assets/manrope-license.txt">SIL Open Font License</a>.</p></article>';
+    '/blob/main/LICENSE">NROPL v1.0</a>, a reciprocal license that grants MIT-equivalent freedom to every student, researcher, startup, and lab participating in the commons in good faith, while opting out any frontier developer that asymmetrically restricts public pretraining research—with automatic restoration the day parity returns. In the spirit of falling back to an earlier model, every equation on this site also works with a pencil.</p>' +
+    '<p><a href="manifesto/">Read the full manifesto →</a></p>' +
+    '<h2>Where the papers come from</h2><p>The <a href="' +
+    repo +
+    '/blob/main/CATALOG.md">curated catalog</a> covers 159 papers across nine topics. Search titles, authors, arXiv IDs, and abstracts. The default order starts with foundational work, then lists the remaining records by submission date.</p>' +
+    '<p>Descriptive metadata and abstracts come from <a href="' +
+    terms +
+    '">arXiv under CC0</a>. Each paper retains its own license on arXiv. This independent project has no affiliation with arXiv.</p>' +
+    '<div class="actions"><a class="btn" href="abstracts.txt" download>Abstracts · TXT ↓</a><a class="btn" href="abstracts.jsonl" download>Abstracts · JSONL ↓</a></div>' +
+    '<h2>How to check an estimate</h2><p>Every interactive guide and calculator prints its assumptions inline. Follow the cited papers, then compare the back-of-the-envelope numbers against a measured run using the <a href="' +
+    repo +
+    '">PyTorch trainer</a> and its <a href="' +
+    repo +
+    '/tree/main/configs">model configurations</a>.</p>' +
+    '<h2>How the guides were built</h2>' +
+    credit +
+    '<p>Manrope is distributed under the <a href="assets/manrope-license.txt">SIL Open Font License</a>.</p></article>';
 }
 function contribute() {
   $("page").innerHTML =

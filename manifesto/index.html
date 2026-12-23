@@ -6,7 +6,7 @@
     <title>A small manifesto for open weights · Open Pretraining</title>
     <meta
       name="description"
-      content="Why we want open weights, public research, reproducible recipes, and the occasional account of a spectacularly failed run."
+      content="Why open research, inspectable weights, reproducible recipes, and reciprocal norms matter when frontier labs lock the reading room."
     />
     <link rel="canonical" href="https://openpretrain.ai/manifesto/" />
     <link rel="icon" href="../assets/mark.svg" />
@@ -22,122 +22,158 @@
         >
         <div class="trail">
           <a href="../#papers">Papers</a><a href="../by-the-numbers/">By the Numbers</a
-          ><a href="../#contribute">Contribute</a>
+          ><a href="../#about">About</a><a href="../#contribute">Contribute</a>
         </div>
       </div>
     </header>
-    <main id="main" class="reading">
+    <main id="main">
       <article>
-        <div class="lead">
-          <div class="kicker">The Open Pretraining manifesto</div>
-          <h1>Open the <span>weights.</span><br />Share the <span>recipe.</span></h1>
-          <p class="deck">
-            We’re for open weights and public research. And for whoever put the exact learning rate in
-            Appendix C. We owe you a coffee.
-          </p>
-        </div>
-        <section>
-          <h2>Let people take the model apart.</h2>
-          <p>
-            A student should be able to download a checkpoint, change one layer, and find out whether their
-            hunch was right. A teacher should be able to run it in class. A researcher should be able to test
-            a published claim years after the demo disappears.
-          </p>
-          <p>
-            We want weights people can inspect, run, adapt, and share. Spell out what the license allows. Say
-            which pieces are available and which are missing. Open weights are a great start. There’s a whole
-            experiment behind them.
-          </p>
+        <section class="band lead-band">
+          <div class="guide-wrap" style="max-width: 820px">
+            <span class="series-kicker">The Open Pretraining manifesto</span>
+            <h1>Open the <span>weights.</span><br />Share the <span>recipe.</span></h1>
+            <p class="deck">
+              Every frontier model running today was built out of public papers, public code, and someone
+              kind enough to put the real learning rate in Appendix C. Pulling up the ladder afterward is not
+              a safety milestone.
+            </p>
+          </div>
         </section>
-        <section id="policy">
-          <h2>We have a small disagreement with Anthropic.</h2>
-          <p>
-            On December 18, 2026,
-            <a href="https://www.anthropic.com/news/expanding-safeguards-ai-research">Anthropic announced</a>
-            that its next Opus model would block assistance with several kinds of language model pretraining
-            research, including tokenizers, optimizers, and scaling, at every model size. Its apps would hand
-            those requests to an earlier Claude. Anthropic wants to slow the risks of AI accelerating its own
-            development.
-          </p>
-          <p>
-            We share the concern about safety. We also think more people should be able to inspect a model,
-            test a claim, and publish what breaks.
-            <a href="https://www.interconnects.ai/p/anthropics-guardrails-against-open"
-              >Nathan Lambert makes the case for open research</a
-            >
-            in more detail.
-          </p>
-          <p>
-            In the spirit of falling back to an earlier model, we’ve made the equations compatible with a
-            pencil.
-          </p>
+
+        <section class="band alt">
+          <div class="guide-wrap prose-col" style="max-width: 820px">
+            <h2>Let people take the model apart.</h2>
+            <p>
+              A student should be able to download a checkpoint, change one layer, and find out whether a
+              hunch holds up. A security engineer should be able to audit a cipher without asking a vendor
+              for a hall pass. A researcher should be able to reproduce a published curve years after the
+              press release disappears.
+            </p>
+            <p>
+              Open weights are a good start. Spell out what the license allows, name the pieces that are
+              missing, and leave enough of the experiment intact that an independent lab can tell whether
+              the improvement came from the optimizer, the data filter, or a lucky random seed.
+            </p>
+          </div>
         </section>
-        <section id="fine-print">
-          <h2>The fine print on the One-Time Plaid</h2>
-          <p>
-            Our <a href="../#contribute">contributor policy</a> includes a fictional cipher. The debate behind
-            the joke is real.
-          </p>
-          <p>
-            In a <a href="https://www.anthropic.com/news/joint-statement-cryptography">joint statement</a>,
-            Anthropic and OpenAI described tighter limits on model assistance with new attacks on widely used
-            cryptography. The
-            <a
-              href="https://www.eff.org/deeplinks/2026/12/cryptography-research-ban-openai-and-anthropic-doesnt-make-us-safer"
-              >Electronic Frontier Foundation argued</a
-            >
-            that broad restrictions can slow down defenders too.
-          </p>
-          <p>
-            We think giving maintainers time to fix a vulnerability makes sense. We also want independent
-            researchers to be able to check the work. As for the missing socks, we’re coordinating disclosure
-            with the dryer manufacturer.
-          </p>
+
+        <section class="band" id="policy">
+          <div class="guide-wrap prose-col" style="max-width: 820px">
+            <h2>Hey — that’s not actually cool.</h2>
+            <p>
+              On December 18, 2026,
+              <a href="https://www.anthropic.com/news/expanding-safeguards-ai-research">Anthropic announced</a>
+              that starting with its next Opus model it will block external users from doing LLM pretraining
+              research—tokenizers, optimizers, architectures, data, and scaling, at every model size—and
+              fall back to an older model instead. In the same announcement, Anthropic admitted it had
+              previously deployed a safeguard that silently degraded answers without telling users.
+            </p>
+            <p>
+              The asymmetry is the part that fails the straight-face test. Anthropic is not applying those
+              same blocks to its own internal research models. Recursive self-improvement is framed as a
+              grave threat to humanity—except during office hours inside one San Francisco headquarters.
+              As coverage in
+              <a
+                href="https://techcrunch.com/2026/12/19/is-anthropic-restricting-ai-research-for-safety-or-to-kneecap-its-competitors/"
+                >TechCrunch</a
+              >
+              and
+              <a href="https://www.axios.com/2026/12/20/anthropic-claude-research-nvidia-musk-ai">Axios</a>
+              documented, the objection across the field was immediate: borrowing the entire public
+              literature to reach the frontier and then deliberately crippling your public tools so nobody
+              else can study pretraining does not make the world safer. Concentrating capability inside a
+              handful of closed offices makes independent scrutiny harder while doing very little to stop
+              determined bad actors.
+              <a href="https://www.interconnects.ai/p/anthropics-guardrails-against-open"
+                >Nathan Lambert lays out the case for open research</a
+              >
+              in full.
+            </p>
+            <p>
+              In the spirit of falling back to an earlier model, every equation in our guides is compatible
+              with a pencil and a napkin.
+            </p>
+          </div>
         </section>
-        <section>
-          <h2>Tell us about run 38.</h2>
-          <p>
-            Run 39 made the paper. Run 38 went sideways at 3 a.m. because two machines disagreed about the
-            meaning of “batch size.” That one paragraph in the lab notes could save somebody a month.
-          </p>
-          <p>
-            Share the training code, data provenance, filtering decisions, evaluation scripts, and compute
-            bill wherever you can. Explain what you had to leave out and why. Protect people’s privacy and
-            honor the terms under which they shared their work.
-          </p>
+
+        <section class="band alt" id="fine-print">
+          <div class="guide-wrap prose-col" style="max-width: 820px">
+            <h2>Cryptography, defenders, and the One-Time Plaid</h2>
+            <p>
+              Our <a href="../#contribute">contributor page</a> jokes about a 4,096-bit One-Time Plaid woven
+              from missing dryer socks. The policy behind the joke is serious.
+            </p>
+            <p>
+              In a <a href="https://www.anthropic.com/news/joint-statement-cryptography">joint statement</a>,
+              Anthropic and OpenAI announced tighter restrictions on model assistance with cryptography
+              research. As the
+              <a
+                href="https://www.eff.org/deeplinks/2026/12/cryptography-research-ban-openai-and-anthropic-doesnt-make-us-safer"
+                >Electronic Frontier Foundation pointed out</a
+              >, real security depends on independent cryptographers finding weak constructions, auditing
+              implementations, and publishing fixes. Blanket blocks on cryptographic inquiry slow down
+              defenders and educators while pretending that hiding math keeps anyone safe.
+            </p>
+            <p>
+              Coordinated disclosure with maintainers makes sense. Banning the public from studying the
+              foundations of security—or the foundations of language models—does not. As for the missing
+              socks, disclosure with the appliance industry remains ongoing.
+            </p>
+          </div>
         </section>
-        <section>
-          <h2>Leave room for the one-GPU lab.</h2>
-          <p>
-            When a result takes a warehouse to reproduce, give the rest of us a smaller question we can test.
-            Publish a baseline, a tiny checkpoint, or a calculation that fits on the back of a receipt. We’ll
-            do our part with <a href="../by-the-numbers/">experiments that run in a browser</a>.
-          </p>
+
+        <section class="band" id="reciprocity">
+          <div class="guide-wrap prose-col" style="max-width: 820px">
+            <h2>In the spirit of MIT + NO CLAUDE</h2>
+            <p>
+              When developers launched
+              <a href="https://github.com/the-shop/mitnc">MITNC (MIT + NO CLAUDE)</a> the weekend after
+              Anthropic’s announcement, they put words to a simple norm: the commons runs on reciprocity.
+              Nobody owes free code, benchmarks, or research notes to a lab that ingests the public record
+              while gating public access to the same field.
+            </p>
+            <p>
+              Original materials in this repository use
+              <a href="https://github.com/open-pretraining/open-pretraining.github.io/blob/main/LICENSE"
+                >NROPL v1.0</a
+              >: MIT-equivalent freedom for everyone participating in open research in good faith, revoked
+              only during asymmetric public-nerf / private-uncapped gating, and restored automatically the
+              day parity returns.
+            </p>
+          </div>
         </section>
-        <section>
-          <h2>Give credit. Take corrections.</h2>
-          <p>
-            A great big thank-you to the researchers who put their work out in public. To the people who built
-            the datasets, wrote the kernels, ran the ablations, and answered issue #413 two years later, you
-            made this library possible.
-          </p>
-          <p>
-            Our part is to link to <a href="../#papers">the original work</a>, name the people behind it, show
-            our arithmetic, and <a href="../by-the-numbers/#corrections">keep our corrections public</a>. If
-            we’ve missed your work or mangled a number, we’d love to hear from you.
-          </p>
-          <div class="actions">
-            <a class="btn primary" href="../#contribute">Contribute →</a
-            ><a class="btn" href="../#papers">Meet the researchers →</a>
+
+        <section class="band alt">
+          <div class="guide-wrap prose-col" style="max-width: 820px">
+            <h2>Tell us about run 38. Leave room for the one-GPU lab.</h2>
+            <p>
+              Run 39 made the table. Run 38 diverged at 3 a.m. because two nodes disagreed on the meaning of
+              “global batch size.” One honest paragraph in the appendix saves the next team a week and ten
+              thousand dollars.
+            </p>
+            <p>
+              When an experiment takes a warehouse to reproduce, leave the rest of us a smaller claim we can
+              verify—a nano config, a clean ablation, or an equation that holds on a single GPU. Our part is
+              keeping <a href="../#papers">the primary papers indexed</a>, building
+              <a href="../by-the-numbers/">interactive experiments that show every assumption</a>, and
+              <a href="../by-the-numbers/#corrections">publishing our corrections in the open</a>.
+            </p>
+            <div class="actions" style="margin-top: 20px">
+              <a class="btn primary" href="../by-the-numbers/">Explore By the Numbers →</a>
+              <a class="btn" href="../#papers">Browse all 159 papers →</a>
+              <a class="btn" href="../#contribute">Contribute →</a>
+            </div>
           </div>
         </section>
       </article>
     </main>
     <footer>
       <div class="wrap bottom">
-        <a href="../" class="brand">Open Pretraining</a
-        ><a href="https://ashita.ai">Assembled by Evan Volgas (ashita.ai)</a
-        ><a href="../by-the-numbers/#verification">Disclosures</a>
+        <a href="../" class="brand"
+          ><img src="../assets/mark.svg" alt="" width="38" height="38" />Open Pretraining</a
+        >
+        <a href="../#papers">Papers</a><a href="../by-the-numbers/#verification">Methods</a
+        ><a href="../by-the-numbers/#corrections">Revisions</a><a href="../#about">About</a>
       </div>
     </footer>
   </body>

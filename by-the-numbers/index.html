@@ -2,7 +2,7 @@
 <html lang="en"><head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
 <title>By the Numbers · Open Pretraining</title>
-<meta name="description" content="Explore five interactive guides to training language models.">
+<meta name="description" content="Five deeply researched interactive field guides to pretraining, optimizers, tokenizers, attention kernels, and post-training.">
 <link rel="canonical" href="https://openpretrain.ai/by-the-numbers/">
 <link rel="icon" href="../assets/mark.svg">
 <link rel="stylesheet" href="../style.css"><link rel="stylesheet" href="./guide.css">
@@ -10,31 +10,78 @@
 <body><a href="#main" class="skip">Skip to content</a>
 <header><div class="wrap top"><a class="brand" href="../"><img src="../assets/mark.svg" alt="" width="48" height="48">Open Pretraining</a>
 <div class="trail"><a href="./">By the Numbers</a><a href="./#verification">Methods</a><a href="./#corrections">Revisions</a></div></div></header>
-<main id="main"><div class="wrap lead"><div class="kicker">Five interactive field guides</div>
-<h1>By the <span>Numbers</span></h1>
-<p class="deck">How much can a model read before morning? What makes a file double in size? Make a prediction, then move one slider.</p>
-<p class="margin-note">For anyone who prefers <a href="../manifesto/#policy">an earlier model</a>, the equations also run on a napkin.</p>
-<p class="signature">Assembled by <a href="https://ashita.ai">Evan Volgas (ashita.ai)</a> · Developed with AI · <a href="#verification">How we check the guides</a> · <a href="#corrections">Public revisions</a></p></div>
-<div class="wrap chapters"><a class="chapter" href="pretraining/"><div class="kicker">01 / Scaling laws</div>
-    <h2>Pretraining</h2><p>Your overnight run has ten hours left. A colleague brings a model twice the size. How much of the reading list survives the swap?</p><span>Double the model →</span></a><a class="chapter" href="optimizers/"><div class="kicker">02 / Training dynamics</div>
-    <h2>Optimizers</h2><p>The model file is 2 GB. Your GPU has 12 GB free. Why can the very first update still run out of memory?</p><span>Move 70% to Muon →</span></a><a class="chapter" href="tokenizers/"><div class="kicker">03 / Data representation</div>
-    <h2>Tokenizers</h2><p>You add a single entry to a dictionary. Overnight, a billion-token file doubles in size. What crossed the line?</p><span>Merge the stem →</span></a><a class="chapter" href="attention-and-kernels/"><div class="kicker">04 / Memory and systems</div>
-    <h2>Attention &amp; Kernels</h2><p>A reader pastes a second chapter into a chat. The prompt doubles. Which part of the work quadruples, and which part only doubles?</p><span>Double the prompt →</span></a><a class="chapter" href="post-training-and-personal-llms/"><div class="kicker">05 / Post-training</div>
-    <h2>Post-training &amp; Personal LLMs</h2><p>A tutor can try eight solutions to every problem. How many more problems will get a correct answer, and who will know which answer to keep?</p><span>Ask for eight answers →</span></a><div class="chapter gratitude"><div class="kicker">Acknowledgments</div><h2>Thank you, researchers.</h2><p>To the researchers who share their work in public, thank you. Every paper here represents people who designed experiments, built datasets, wrote code, and made their findings available for others to question and build on. The research and its credit belong to them.</p>
-<a href="../#papers">Explore the papers →</a></div></div>
-<div class="reading"><section id="verification"><h2>Editorial standards and verification</h2>
-<p>Assembled by <a href="https://ashita.ai">Evan Volgas (ashita.ai)</a>. We used Antigravity, Codex, and Kimi with OpenCode to help build and verify these guides. AI-assisted checks can miss errors. The series follows the <a href="https://ashita.ai/by-the-numbers/#verification">By the Numbers editorial approach at Ashita</a>. The researchers cited in each guide created the underlying work. We designed the simplified teaching examples here.</p>
-<p>Antigravity is a Google product, Codex is an OpenAI product, and Kimi comes from Moonshot AI. The library includes work by those organizations. Their inclusion does not imply endorsement or independent review.</p>
-<ol class="standards">
-<li><b>Recalculate examples.</b> We compare selected browser outputs with separately calculated values. Each guide names the specific checks and the limits of the model.</li>
-<li><b>Credit the research.</b> Each experiment points to the original authors and paper. The rates, prompts, and budgets in a teaching example are illustrative unless attributed to a study.</li>
-<li><b>Exercise the controls.</b> We test sliders, reset buttons, quizzes, navigation, and page widths in Chrome. Those checks cannot reproduce a training study.</li>
-<li><b>Publish corrections.</b> We record substantive changes here and in the <a href="https://github.com/open-pretraining/open-pretrain/blob/main/CHANGELOG.md">research changelog</a> and <a href="https://github.com/open-pretraining/open-pretraining.github.io/blob/main/CHANGELOG.md">website changelog</a>. <a href="https://github.com/open-pretraining/open-pretrain/issues/new">Tell us what we missed.</a></li></ol>
-<h3>Privacy and scope</h3><p>Experiments and quizzes run locally in your browser. Their inputs stay in the page. The calculations help you plan measurements. Prices and throughput depend on your hardware and workload.</p></section>
-<section id="corrections"><h2>Public revision log</h2><p><b><time datetime="2026-12-22">December 22, 2026</time></b> · Published the five interactive editions with explicit assumptions, author credits, and reproducible checks. Changes from the earlier reference pages are listed below.</p>
-<ul class="standards"><li><a href="pretraining/#revisions">Pretraining</a> · The budget example now holds work fixed. The earlier calculator’s 4.5× suggested combined gain was removed as a default. Its optional multipliers remain hypothetical.</li><li><a href="optimizers/#revisions">Optimizers</a> · Separated buffer savings from time to validation loss. Optimizer comparisons now start with equal token budgets and show overhead explicitly.</li><li><a href="tokenizers/#revisions">Tokenizers</a> · Corrected the 16-bit boundary. IDs 0 through 65,535 represent 65,536 entries. The first vocabulary needing wider IDs has 65,537 entries.</li><li><a href="attention-and-kernels/#revisions">Attention &amp; Kernels</a> · Corrected binary memory labels to GiB and TiB. The window example uses a whole number of six-layer groups. The map counts only visible causal positions.</li><li><a href="post-training-and-personal-llms/#revisions">Post-training &amp; Personal LLMs</a> · Removed a universal estimate for time spent decoding. The guide now distinguishes generated tokens, successful candidates, and selection accuracy.</li></ul>
-<p><a href="https://github.com/open-pretraining/open-pretraining.github.io/commits/main/">Website history ↗</a> · <a href="https://github.com/open-pretraining/open-pretrain/commits/main/">Research history ↗</a></p>
-</section></div></main>
+<main id="main"><section class="band lead-band"><div class="guide-wrap">
+  <span class="series-kicker">Five interactive field guides &middot; 20 SVG labs &middot; 5 blueprint simulators</span>
+  <h1>By the <span>Numbers</span></h1>
+  <p class="deck">How much text survives when you double a model? Why does a 16-byte AdamW footprint run out of memory before activations? When does one extra token double a corpus on disk?</p>
+  <p class="deck-sub">Each guide pairs primary arXiv research with live browser experiments, explicit assumptions, derivations, timelines, and quick estimates.</p>
+  <div class="starter-row"><span style="color:var(--muted);font-family:var(--mono);font-size:12.5px;text-transform:uppercase;letter-spacing:.06em">Jump straight to a lab:</span> <a href="pretraining/#budget">Pretraining: 6ND vs. overtraining</a><a href="optimizers/#buffers">Optimizers: AdamW vs. Muon memory</a><a href="tokenizers/#width">Tokenizers: 65,536 uint16 cliff</a><a href="attention-and-kernels/#cache">Attention: GQA &amp; MLA KV-cache wall</a><a href="post-training-and-personal-llms/#rollouts">Post-training: GRPO rollouts &amp; LoRA</a></div>
+  <p class="margin-note">For anyone who prefers <a href="../manifesto/#policy">an earlier model</a>, the equations also run on a napkin.</p>
+  <p class="signature">Developed with AI &middot; <a href="#verification">How we check the guides</a> &middot; <a href="#corrections">Public revisions</a> &middot; <a href="../#about">Why open research matters</a></p>
+</div></section>
+<section class="band alt"><div class="guide-wrap">
+  <div class="chapters-grid"><a class="chapter" style="--k:var(--sky)" href="pretraining/">
+  <span class="kicker">01 / Scaling laws</span>
+  <h2>Pretraining</h2>
+  <p>Your overnight run has ten hours left. A colleague brings a model twice the size. How much of the reading list survives the swap?</p>
+  <dl class="facts"><div><dd>6 ND</dd><dt>training FLOPs per dense run</dt></div><div><dd>6,470×</dd><dt>SmolLM2 1.7B tokens per param</dt></div><div><dd>4 epochs</dd><dt>near-lossless data reuse cliff</dt></div></dl>
+  <span class="go">Compare Chinchilla vs. overtraining →</span>
+</a><a class="chapter" style="--k:var(--mint)" href="optimizers/">
+  <span class="kicker">02 / Training dynamics</span>
+  <h2>Optimizers</h2>
+  <p>The model file is 2 GB. Your GPU has 12 GB free. Why can the very first update still run out of memory?</p>
+  <dl class="facts"><div><dd>16 B/param</dd><dt>static BF16 AdamW training state</dt></div><div><dd>0.41%</dd><dt>Newton-Schulz FLOPs at 4M batch</dt></div><div><dd>100M tok</dd><dt>Muon/SOAP critical batch tolerance</dt></div></dl>
+  <span class="go">Unpack the 16-byte memory wall →</span>
+</a><a class="chapter" style="--k:var(--amber)" href="tokenizers/">
+  <span class="kicker">03 / Data representation</span>
+  <h2>Tokenizers</h2>
+  <p>You add a single entry to a dictionary. Overnight, a billion-token file doubles in size. What crossed the line?</p>
+  <dl class="facts"><div><dd>65,536</dd><dt>max zero-based uint16 vocabulary</dt></div><div><dd>−33% tok</dd><dt>SuperBPE multi-word compression</dt></div><div><dd>−50% FLOP</dd><dt>BLT dynamic byte-patch inference</dt></div></dl>
+  <span class="go">Cross the 65,536 storage cliff →</span>
+</a><a class="chapter" style="--k:var(--violet)" href="attention-and-kernels/">
+  <span class="kicker">04 / Memory and systems</span>
+  <h2>Attention &amp; Kernels</h2>
+  <p>A reader pastes a second chapter into a chat. The prompt doubles. Which part of the work quadruples, and which part only doubles?</p>
+  <dl class="facts"><div><dd>320 → 8.6 GiB</dd><dt>128K KV cache: MHA vs. DeepSeek MLA</dt></div><div><dd>1,613 TF/s</dd><dt>FlashAttention-4 BF16 on B200</dt></div><div><dd>−60% VRAM</dd><dt>Liger fused linear cross-entropy</dt></div></dl>
+  <span class="go">Compare MHA, GQA &amp; MLA at 128K →</span>
+</a><a class="chapter" style="--k:var(--teal)" href="post-training-and-personal-llms/">
+  <span class="kicker">05 / Post-training</span>
+  <h2>Post-training &amp; Personal LLMs</h2>
+  <p>A tutor can try eight solutions to every problem. How many more problems will get a correct answer, and who will know which answer to keep?</p>
+  <dl class="facts"><div><dd>0.18%</dd><dt>DeepSeek-V3 post-training compute share</dt></div><div><dd>33.5M tok</dd><dt>single 512×16×4K GRPO rollout step</dt></div><div><dd>40–84 MB</dd><dt>rank-16 personal LoRA adapter on 8B</dt></div></dl>
+  <span class="go">Budget GRPO rollouts &amp; pass@k odds →</span>
+</a>
+    <div class="chapter gratitude">
+      <span class="kicker">Open Research Commons</span>
+      <h2>Built on public science.</h2>
+      <p>Every scaling law, kernel, optimizer, and dataset recipe here comes from researchers who published enough detail for strangers to verify and extend it. Keeping those foundations inspectable is the point of this library.</p>
+      <div style="display:flex;flex-wrap:wrap;gap:14px;margin-top:auto">
+        <a class="go" href="../#papers">Browse 159 papers →</a>
+        <a class="go" href="../manifesto/" style="color:var(--sky)">Manifesto →</a>
+      </div>
+    </div>
+  </div>
+</div></section>
+<section class="band" id="verification"><div class="guide-wrap">
+  <div class="sec-head"><span class="kicker">Methods &amp; Transparency</span><h2>Editorial standards and verification</h2></div>
+  <p style="color:var(--prose);max-width:74ch;line-height:1.7">We used Antigravity, Codex, and Kimi with OpenCode to help build and verify these guides. AI-assisted checks can miss errors. Every guide separates published measurements from back-of-the-envelope assumptions, links directly to primary arXiv papers, and lets you test the arithmetic live in the browser.</p>
+  <p style="color:var(--muted);max-width:74ch;line-height:1.65;margin-top:10px;font-size:14.5px">Antigravity is a Google product, Codex is an OpenAI product, and Kimi comes from Moonshot AI. The library includes work by those organizations. Their inclusion does not imply endorsement or independent review.</p>
+  <ol class="std-grid">
+    <li><b>1. Recalculate examples</b>We compare default and preset browser outputs against independent Python checks in <code>scripts/check_series.py</code> and state every model limit inline.</li>
+    <li><b>2. Credit primary research</b>Every Part links directly to its source arXiv papers with full author rosters. Illustrative rates, prices, and budgets are labeled separately from published measurements.</li>
+    <li><b>3. Exercise controls across widths</b>We verify sliders, toggles, presets, SVG charts, quizzes, and zero horizontal overflow in Chrome at 1280, 820, 390, and 320 px widths.</li>
+    <li><b>4. Publish dated revisions</b>We preserve prior revision history on every guide and record substantive changes here and in the <a href="https://github.com/open-pretraining/open-pretrain/blob/main/CHANGELOG.md" style="color:var(--sky)">research</a> and <a href="https://github.com/open-pretraining/open-pretraining.github.io/blob/main/CHANGELOG.md" style="color:var(--sky)">website</a> changelogs.</li>
+  </ol>
+  <p style="color:var(--muted);font-size:14px;max-width:74ch"><b style="color:var(--ink)">Privacy and scope:</b> Every simulation and quiz runs locally in your browser. Inputs never leave the page. Calculations help you reason about orders of magnitude; real throughput and loss depend on your hardware, kernels, and data.</p>
+</div></section>
+<section class="band alt" id="corrections"><div class="guide-wrap">
+  <div class="sec-head"><span class="kicker">Change History</span><h2>Public revision log</h2></div>
+  <ul class="corr-list">
+    <li><time datetime="2026-12-22">December 22, 2026</time><div><a href="pretraining/#revisions" style="color:var(--sky)"><b>Pretraining</b></a> &middot; Upgraded to full interactive field guide with opening micro-lab, frontier budget blueprint, 4 responsive SVG labs (adding Dense vs. MoE parameter anatomy), derivations, timeline, open questions, and 18 arXiv citations.</div></li><li><time datetime="2026-12-22">December 22, 2026</time><div><a href="optimizers/#revisions" style="color:var(--sky)"><b>Optimizers</b></a> &middot; Upgraded to full interactive field guide with opening micro-lab, 5-optimizer memory blueprint, 4 responsive SVG labs (adding Newton-Schulz amortization &amp; WSD vs. Cosine schedules), derivations, timeline, open questions, and 18 arXiv citations.</div></li><li><time datetime="2026-12-22">December 22, 2026</time><div><a href="tokenizers/#revisions" style="color:var(--sky)"><b>Tokenizers</b></a> &middot; Upgraded to full interactive field guide with opening micro-lab, live 5-scheme segmentation blueprint, 4 responsive SVG labs (adding BLT dynamic entropy patching), derivations, timeline, open questions, and 10 arXiv citations.</div></li><li><time datetime="2026-12-22">December 22, 2026</time><div><a href="attention-and-kernels/#revisions" style="color:var(--sky)"><b>Attention &amp; Kernels</b></a> &middot; Upgraded to full interactive field guide with opening micro-lab, FlashAttention 1→4 roofline blueprint, 4 responsive SVG labs (adding MLA comparison &amp; Liger fused-logit VRAM lab), derivations, timeline, open questions, and 19 arXiv citations.</div></li><li><time datetime="2026-12-22">December 22, 2026</time><div><a href="post-training-and-personal-llms/#revisions" style="color:var(--sky)"><b>Post-training &amp; Personal LLMs</b></a> &middot; Upgraded to full interactive field guide with opening micro-lab, post-training cost &amp; VRAM blueprint, 4 responsive SVG labs (adding verifier precision and PersonalLLM feedback-budget curves), derivations, timeline, open questions, and 22 arXiv citations.</div></li>
+    <li><time datetime="2026-12-22">December 22, 2026</time><div><b>Initial interactive launch</b> &middot; Published the five By the Numbers guides with explicit assumptions, author credits, and reproducible checks replacing the earlier static calculator pages.</div></li>
+  </ul>
+  <p style="margin-top:18px;font-size:14.5px"><a href="https://github.com/open-pretraining/open-pretraining.github.io/commits/main/" style="color:var(--sky)">Website history ↗</a> &middot; <a href="https://github.com/open-pretraining/open-pretrain/commits/main/" style="color:var(--sky)">Research history ↗</a> &middot; <a href="https://github.com/open-pretraining/open-pretrain/issues/new" style="color:var(--sky)">Report a correction ↗</a></p>
+</div></section></main>
 <footer><div class="wrap bottom"><a href="../" class="brand"><img src="../assets/mark.svg" alt="" width="38" height="38">Open Pretraining</a>
 <a href="../#papers">Papers</a><a href="./#corrections">Revisions</a><a href="../#contribute">Contribute</a><a href="https://github.com/open-pretraining/open-pretrain/issues/new">Report a correction ↗</a></div></footer>
 </body></html>
