@@ -1,0 +1,144 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>A small manifesto for open weights · Open Pretraining</title>
+    <meta
+      name="description"
+      content="Why we want open weights, public research, reproducible recipes, and the occasional account of a spectacularly failed run."
+    />
+    <link rel="canonical" href="https://openpretrain.ai/manifesto/" />
+    <link rel="icon" href="../assets/mark.svg" />
+    <link rel="stylesheet" href="../style.css" />
+    <link rel="stylesheet" href="../by-the-numbers/guide.css" />
+  </head>
+  <body>
+    <a href="#main" class="skip">Skip to content</a>
+    <header>
+      <div class="wrap top">
+        <a class="brand" href="../"
+          ><img src="../assets/mark.svg" alt="" width="48" height="48" />Open Pretraining</a
+        >
+        <div class="trail">
+          <a href="../#papers">Papers</a><a href="../by-the-numbers/">By the Numbers</a
+          ><a href="../#contribute">Contribute</a>
+        </div>
+      </div>
+    </header>
+    <main id="main" class="reading">
+      <article>
+        <div class="lead">
+          <div class="kicker">The Open Pretraining manifesto</div>
+          <h1>Open the <span>weights.</span><br />Share the <span>recipe.</span></h1>
+          <p class="deck">
+            We’re for open weights and public research. And for whoever put the exact learning rate in
+            Appendix C. We owe you a coffee.
+          </p>
+        </div>
+        <section>
+          <h2>Let people take the model apart.</h2>
+          <p>
+            A student should be able to download a checkpoint, change one layer, and find out whether their
+            hunch was right. A teacher should be able to run it in class. A researcher should be able to test
+            a published claim years after the demo disappears.
+          </p>
+          <p>
+            We want weights people can inspect, run, adapt, and share. Spell out what the license allows. Say
+            which pieces are available and which are missing. Open weights are a great start. There’s a whole
+            experiment behind them.
+          </p>
+        </section>
+        <section id="policy">
+          <h2>We have a small disagreement with Anthropic.</h2>
+          <p>
+            On December 18, 2026,
+            <a href="https://www.anthropic.com/news/expanding-safeguards-ai-research">Anthropic announced</a>
+            that its next Opus model would block assistance with several kinds of language model pretraining
+            research, including tokenizers, optimizers, and scaling, at every model size. Its apps would hand
+            those requests to an earlier Claude. Anthropic wants to slow the risks of AI accelerating its own
+            development.
+          </p>
+          <p>
+            We share the concern about safety. We also think more people should be able to inspect a model,
+            test a claim, and publish what breaks.
+            <a href="https://www.interconnects.ai/p/anthropics-guardrails-against-open"
+              >Nathan Lambert makes the case for open research</a
+            >
+            in more detail.
+          </p>
+          <p>
+            In the spirit of falling back to an earlier model, we’ve made the equations compatible with a
+            pencil.
+          </p>
+        </section>
+        <section id="fine-print">
+          <h2>The fine print on the One-Time Plaid</h2>
+          <p>
+            Our <a href="../#contribute">contributor policy</a> includes a fictional cipher. The debate behind
+            the joke is real.
+          </p>
+          <p>
+            In a <a href="https://www.anthropic.com/news/joint-statement-cryptography">joint statement</a>,
+            Anthropic and OpenAI described tighter limits on model assistance with new attacks on widely used
+            cryptography. The
+            <a
+              href="https://www.eff.org/deeplinks/2026/12/cryptography-research-ban-openai-and-anthropic-doesnt-make-us-safer"
+              >Electronic Frontier Foundation argued</a
+            >
+            that broad restrictions can slow down defenders too.
+          </p>
+          <p>
+            We think giving maintainers time to fix a vulnerability makes sense. We also want independent
+            researchers to be able to check the work. As for the missing socks, we’re coordinating disclosure
+            with the dryer manufacturer.
+          </p>
+        </section>
+        <section>
+          <h2>Tell us about run 38.</h2>
+          <p>
+            Run 39 made the paper. Run 38 went sideways at 3 a.m. because two machines disagreed about the
+            meaning of “batch size.” That one paragraph in the lab notes could save somebody a month.
+          </p>
+          <p>
+            Share the training code, data provenance, filtering decisions, evaluation scripts, and compute
+            bill wherever you can. Explain what you had to leave out and why. Protect people’s privacy and
+            honor the terms under which they shared their work.
+          </p>
+        </section>
+        <section>
+          <h2>Leave room for the one-GPU lab.</h2>
+          <p>
+            When a result takes a warehouse to reproduce, give the rest of us a smaller question we can test.
+            Publish a baseline, a tiny checkpoint, or a calculation that fits on the back of a receipt. We’ll
+            do our part with <a href="../by-the-numbers/">experiments that run in a browser</a>.
+          </p>
+        </section>
+        <section>
+          <h2>Give credit. Take corrections.</h2>
+          <p>
+            A great big thank-you to the researchers who put their work out in public. To the people who built
+            the datasets, wrote the kernels, ran the ablations, and answered issue #413 two years later, you
+            made this library possible.
+          </p>
+          <p>
+            Our part is to link to <a href="../#papers">the original work</a>, name the people behind it, show
+            our arithmetic, and <a href="../by-the-numbers/#corrections">keep our corrections public</a>. If
+            we’ve missed your work or mangled a number, we’d love to hear from you.
+          </p>
+          <div class="actions">
+            <a class="btn primary" href="../#contribute">Contribute →</a
+            ><a class="btn" href="../#papers">Meet the researchers →</a>
+          </div>
+        </section>
+      </article>
+    </main>
+    <footer>
+      <div class="wrap bottom">
+        <a href="../" class="brand">Open Pretraining</a
+        ><a href="https://ashita.ai">Assembled by Evan Volgas (ashita.ai)</a
+        ><a href="../by-the-numbers/#verification">Disclosures</a>
+      </div>
+    </footer>
+  </body>
+</html>

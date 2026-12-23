@@ -1,0 +1,65 @@
+<!doctype html>
+<html lang="en"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Optimizers by the Numbers · Open Pretraining</title>
+<meta name="description" content="Unpack a training step, vary the batch, and decide when a slower optimizer wins the race.">
+<link rel="canonical" href="https://openpretrain.ai/by-the-numbers/optimizers/">
+<link rel="icon" href="../../assets/mark.svg">
+<link rel="stylesheet" href="../../style.css"><link rel="stylesheet" href="../guide.css">
+<script defer src="../lab.js"></script></head>
+<body><a href="#main" class="skip">Skip to content</a>
+<header><div class="wrap top"><a class="brand" href="../../"><img src="../../assets/mark.svg" alt="" width="48" height="48">Open Pretraining</a>
+<div class="trail"><a href="../">By the Numbers</a><a href="../#verification">Methods</a><a href="../#corrections">Revisions</a></div></div></header>
+<main id="main"><article><div class="wrap lead"><a class="kicker" href="../">← By the Numbers &nbsp; / &nbsp; 02 of 05</a>
+    <h1>Optimizers <span>by the Numbers</span></h1>
+    <p class="deck">The model file is 2 GB. Your GPU has 12 GB free. Why can the very first update still run out of memory?</p>
+    <p>A checkpoint can hold one number for each weight. During training you also need a gradient, and the optimizer carries a memory of past gradients. Watch what happens when you unpack a billion weights.</p>
+    <div class="jump"><a href="#buffers">01 &nbsp;What else has to fit?</a><a href="#batch">02 &nbsp;How often do you pay for an update?</a><a href="#race">03 &nbsp;Can the slower step finish first?</a><a href="#estimates">Try the quiz ↓</a></div>
+    <p class="signature">Assembled by <a href="https://ashita.ai">Evan Volgas (ashita.ai)</a> · <a href="#sources">Original authors &amp; papers</a> · <a href="#verified">AI disclosure &amp; checks</a> · <a href="#revisions">Revision log</a></p>
+    </div>
+    <noscript>Enable JavaScript to change the experiments. The text, equations and citations work without it.</noscript>
+    <section class="lab" id="buffers"><div class="wrap">
+      <div class="story"><a class="kicker" href="#buffers">Experiment 01</a>
+      <h2>What else has to fit?</h2><p>A billion 16-bit weights occupy 2 GB on disk. Our training example keeps FP32 weights and gradients, four bytes each. AdamW adds two four-byte histories. Muon uses one on the selected matrices.</p>
+      <div class="fields"><div><label for="buffers-0">Weights using Muon</label><output for="buffers-0"></output>
+          <input id="buffers-0" type="range" min="0" max="100" step="5" value="0" data-unit="%" data-try="70"></div></div><div class="actions"><button class="btn primary try">Move 70% to Muon</button><button class="reset">Reset</button></div></div>
+      <div class="display"><strong class="readout" aria-live="polite"></strong><div class="figure"></div><p class="insight"></p></div>
+      <div class="model"><div>Static GB = 4 weights + 4 gradients + 4 first moment + 4 × AdamW share</div><p><b>Assumptions.</b> Decimal GB, one billion parameters. The hybrid trainer keeps embeddings, the output projection and normalization weights on AdamW. Activations, temporary workspaces and allocator overhead still need room. The all-Muon endpoint is an idealized bound. <a href="#ref-1711.05101">Ilya Loshchilov, Frank Hutter ↓</a></p></div></div></section><section class="lab" id="batch"><div class="wrap">
+      <div class="story"><a class="kicker" href="#batch">Experiment 02</a>
+      <h2>How often do you pay for an update?</h2><p>Read a fixed 16,777,216 tokens. The weight update happens once per batch. Model the overhead as 20 milliseconds per update and time the token work separately at 100,000 tokens per second.</p>
+      <div class="fields"><div><label for="batch-0">Batch exponent</label><output for="batch-0"></output>
+          <input id="batch-0" type="range" min="12" max="20" step="1" value="14" data-unit="" data-try="17"></div></div><div class="actions"><button class="btn primary try">Make batches eight times larger</button><button class="reset">Reset</button></div></div>
+      <div class="display"><strong class="readout" aria-live="polite"></strong><div class="figure"></div><p class="insight"></p></div>
+      <div class="model"><div>Updates = 2²⁴ ÷ (2 ^ batch exponent)  ·  Update time = updates × 0.020 s</div><p><b>Assumptions.</b> The batch exponent selects a power of two. Throughput and update latency are illustrative constants. A larger batch may change the progress each token buys. Shah and colleagues explore this trade-off for Muon and AdamW. <a href="#ref-2505.02222">Essential AI et al. ↓</a></p></div></div></section><section class="lab" id="race"><div class="wrap">
+      <div class="story"><a class="kicker" href="#race">Experiment 03</a>
+      <h2>Can the slower step finish first?</h2><p>A baseline reaches a target loss in 1,000 steps at 100 milliseconds each. A competitor needs 120 milliseconds per step. Predict how many steps it must save before you would switch.</p>
+      <div class="fields"><div><label for="race-0">Steps to target</label><output for="race-0"></output>
+          <input id="race-0" type="range" min="500" max="1100" step="10" value="900" data-unit="" data-try="800"></div><div><label for="race-1">Milliseconds per step</label><output for="race-1"></output>
+          <input id="race-1" type="range" min="80" max="180" step="5" value="120" data-unit=" ms" data-try="120"></div></div><div class="actions"><button class="btn primary try">Stop after 800 steps</button><button class="reset">Reset</button></div></div>
+      <div class="display"><strong class="readout" aria-live="polite"></strong><div class="figure"></div><p class="insight"></p></div>
+      <div class="model"><div>Elapsed seconds = steps to the same validation loss × milliseconds per step ÷ 1,000</div><p><b>Assumptions.</b> We invented the timings. The Moonlight authors report a gain under compute-optimal training. Measure your own time to a common loss with learning rates tuned separately, using identical data and evaluation windows. <a href="#ref-2502.16982">Jingyuan Liu et al. ↓</a></p></div></div></section>
+    <div class="reading"><section id="estimates"><p class="kicker">Check your intuition</p><h2>Three quick estimates</h2>
+    <div class="question" data-answer="1" data-why="The buffer has one four-byte entry per weight."><h3>How much does one FP32 buffer for a billion weights occupy?</h3>
+    <div class="actions"><button class="btn" aria-pressed="false">2 GB</button><button class="btn" aria-pressed="false">4 GB</button><button class="btn" aria-pressed="false">16 GB</button></div><p class="answer" role="status"></p></div><div class="question" data-answer="0" data-why="Only 700 million weights lose the four-byte second moment."><h3>At 70% Muon coverage, what is the static saving?</h3>
+    <div class="actions"><button class="btn" aria-pressed="false">2.8 GB</button><button class="btn" aria-pressed="false">4 GB</button><button class="btn" aria-pressed="false">7 GB</button></div><p class="answer" role="status"></p></div><div class="question" data-answer="2" data-why="830 × 0.12 gives 99.6 seconds. The break-even point is 833⅓ steps."><h3>At 120 ms per update, which run finishes before 100 seconds?</h3>
+    <div class="actions"><button class="btn" aria-pressed="false">900 steps</button><button class="btn" aria-pressed="false">850 steps</button><button class="btn" aria-pressed="false">830 steps</button></div><p class="answer" role="status"></p></div></section>
+    <section><h2>What the numbers leave open</h2><p>Reducing optimizer state can make a run possible. Reducing update latency can make it faster. To tell whether the model learned more per dollar, compare held-out loss against total cost, including failed trials.</p>
+    <p class="margin-note">Adam has two moments. We’ve given it a third to consider the implications of being on Anthropic’s list. <a href="../../manifesto/#policy">A little context ↗</a></p>
+    <div class="actions"><a class="btn" href="../../#calculators/optimizer">Open the calculator →</a>
+    <a class="btn" href="../../#guides/optimizer">Quick reference →</a></div></section>
+    <section id="sources"><h2>Original authors and research</h2><p>To the researchers who share their work in public, thank you. Every paper here represents people who designed experiments, built datasets, wrote code, and made their findings available for others to question and build on. The research and its credit belong to them.</p>
+    <ol class="references"><li id="ref-1711.05101"><b>Ilya Loshchilov, Frank Hutter</b> · 2017<br>
+    <a href="https://arxiv.org/abs/1711.05101">Decoupled Weight Decay Regularization ↗</a> <small>arXiv 1711.05101</small></li><li id="ref-2505.02222"><b>Essential AI et al.</b> · 2025<br>
+    <a href="https://arxiv.org/abs/2505.02222">Practical Efficiency of Muon for Pretraining ↗</a> <small>arXiv 2505.02222</small><details><summary>All 25 authors</summary><p>Essential AI, :, Ishaan Shah, Anthony M. Polloreno, Karl Stratos, Philip Monk, Adarsh Chaluvaraju, Andrew Hojel, Andrew Ma, Anil Thomas, Ashish Tanwer, Darsh J Shah, Khoi Nguyen, Kurt Smith, Michael Callahan, Michael Pust, Mohit Parmar, Peter Rushton, Platon Mazarakis, Ritvik Kapila, Saurabh Srivastava, Somanshu Singla, Tim Romanski, Yash Vanjani, Ashish Vaswani</p></details></li><li id="ref-2502.16982"><b>Jingyuan Liu et al.</b> · 2025<br>
+    <a href="https://arxiv.org/abs/2502.16982">Muon is Scalable for LLM Training ↗</a> <small>arXiv 2502.16982</small><details><summary>All 28 authors</summary><p>Jingyuan Liu, Jianlin Su, Xingcheng Yao, Zhejun Jiang, Guokun Lai, Yulun Du, Yidao Qin, Weixin Xu, Enzhe Lu, Junjie Yan, Yanru Chen, Huabin Zheng, Yibo Liu, Shaowei Liu, Bohong Yin, Weiran He, Han Zhu, Yuzhi Wang, Jianzhou Wang, Mengnan Dong, Zheng Zhang, Yongsheng Kang, Hao Zhang, Xinran Xu, Yutao Zhang, Yuxin Wu, Xinyu Zhou, Zhilin Yang</p></details></li></ol>
+    <p><a href="https://github.com/open-pretraining/open-pretrain/blob/main/website/optimizers-by-the-numbers.md">Companion notes and extended bibliography ↗</a></p></section>
+    <section id="verified"><h2>How this guide was made</h2><p>Assembled by <a href="https://ashita.ai">Evan Volgas (ashita.ai)</a>. We used Antigravity, Codex, and Kimi with OpenCode to help build and verify these guides. AI-assisted checks can miss errors.</p>
+    <p><b>Last verified <time datetime="2026-12-22">December 22, 2026</time>.</b> Recounted FP32 buffers, batch updates, and the time-to-target crossover. Training speed and convergence here are hypothetical.</p>
+    <p><a href="../#verification">Editorial standards and checks</a> · <a href="https://github.com/open-pretraining/open-pretrain/issues/new">Report an error ↗</a></p></section>
+    <section id="revisions"><h2>Revision log</h2><p><b><time datetime="2026-12-22">December 22, 2026</time></b> · Separated buffer savings from time to validation loss. Optimizer comparisons now start with equal token budgets and show overhead explicitly.</p>
+    <p><a href="../#corrections">Series corrections</a> · <a href="https://github.com/open-pretraining/open-pretraining.github.io/commits/main/by-the-numbers/optimizers/index.html">Page history</a> · <a href="https://github.com/open-pretraining/open-pretraining.github.io/commits/main/by-the-numbers/lab.js">Experiment history</a> · <a href="https://github.com/open-pretraining/open-pretrain/commits/main/website/optimizers.html">Earlier edition</a></p></section>
+    <a class="next" href="../tokenizers/">Next · Tokenizers →</a>
+    </div></article></main>
+<footer><div class="wrap bottom"><a href="../../" class="brand"><img src="../../assets/mark.svg" alt="" width="38" height="38">Open Pretraining</a>
+<a href="../../#papers">Papers</a><a href="../#corrections">Revisions</a><a href="../../#contribute">Contribute</a><a href="https://github.com/open-pretraining/open-pretrain/issues/new">Report a correction ↗</a></div></footer>
+</body></html>

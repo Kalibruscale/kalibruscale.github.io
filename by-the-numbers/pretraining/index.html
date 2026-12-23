@@ -1,0 +1,65 @@
+<!doctype html>
+<html lang="en"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Pretraining by the Numbers · Open Pretraining</title>
+<meta name="description" content="Trade model size against tokens, split a run across GPUs, and find the point where you start rereading.">
+<link rel="canonical" href="https://openpretrain.ai/by-the-numbers/pretraining/">
+<link rel="icon" href="../../assets/mark.svg">
+<link rel="stylesheet" href="../../style.css"><link rel="stylesheet" href="../guide.css">
+<script defer src="../lab.js"></script></head>
+<body><a href="#main" class="skip">Skip to content</a>
+<header><div class="wrap top"><a class="brand" href="../../"><img src="../../assets/mark.svg" alt="" width="48" height="48">Open Pretraining</a>
+<div class="trail"><a href="../">By the Numbers</a><a href="../#verification">Methods</a><a href="../#corrections">Revisions</a></div></div></header>
+<main id="main"><article><div class="wrap lead"><a class="kicker" href="../">← By the Numbers &nbsp; / &nbsp; 01 of 05</a>
+    <h1>Pretraining <span>by the Numbers</span></h1>
+    <p class="deck">Your overnight run has ten hours left. A colleague brings a model twice the size. How much of the reading list survives the swap?</p>
+    <p>You have one GPU, a deadline, and a pile of text. A parameter is a number the model learns. A token is one piece of the text it reads. On a fixed budget you can afford more of either one if you give up some of the other.</p>
+    <div class="jump"><a href="#budget">01 &nbsp;How much can the bigger model read?</a><a href="#deadline">02 &nbsp;Will another GPU cut the bill?</a><a href="#repeat">03 &nbsp;When does the reading list run out?</a><a href="#estimates">Try the quiz ↓</a></div>
+    <p class="signature">Assembled by <a href="https://ashita.ai">Evan Volgas (ashita.ai)</a> · <a href="#sources">Original authors &amp; papers</a> · <a href="#verified">AI disclosure &amp; checks</a> · <a href="#revisions">Revision log</a></p>
+    </div>
+    <noscript>Enable JavaScript to change the experiments. The text, equations and citations work without it.</noscript>
+    <section class="lab" id="budget"><div class="wrap">
+      <div class="story"><a class="kicker" href="#budget">Experiment 01</a>
+      <h2>How much can the bigger model read?</h2><p>Imagine the first plan uses a billion parameters and 20 billion tokens. Keep the work fixed. Before touching the slider, decide whether twice the model leaves half the text, a quarter of it, or none.</p>
+      <div class="fields"><div><label for="budget-0">Parameters</label><output for="budget-0"></output>
+          <input id="budget-0" type="range" min="0.25" max="4" step="0.25" value="1" data-unit="B" data-try="2"></div></div><div class="actions"><button class="btn primary try">Double the model</button><button class="reset">Reset</button></div></div>
+      <div class="display"><strong class="readout" aria-live="polite"></strong><div class="figure"></div><p class="insight"></p></div>
+      <div class="model"><div>Tokens ≈ 120 × 10¹⁸ FLOPs ÷ (6 × parameters)</div><p><b>Assumptions.</b> Kaplan and colleagues counted about six operations per non-embedding parameter per training token. Here one multiply and one add count as two operations. The forward pass does that pair once, and the backward pass roughly twice. We use the total dense count as a proxy and omit attention and recomputation. <a href="#ref-2001.08361">Jared Kaplan et al. ↓</a></p></div></div></section><section class="lab" id="deadline"><div class="wrap">
+      <div class="story"><a class="kicker" href="#deadline">Experiment 02</a>
+      <h2>Will another GPU cut the bill?</h2><p>The work order stays at 120 quintillion operations. One GPU sustains 400 trillion operations a second. Your supplier bills per GPU-hour. You can rent up to eight for the last ten hours.</p>
+      <div class="fields"><div><label for="deadline-0">GPU count</label><output for="deadline-0"></output>
+          <input id="deadline-0" type="range" min="1" max="8" step="1" value="1" data-unit="" data-try="8"></div><div><label for="deadline-1">Scaling efficiency</label><output for="deadline-1"></output>
+          <input id="deadline-1" type="range" min="50" max="100" step="5" value="100" data-unit="%" data-try="80"></div></div><div class="actions"><button class="btn primary try">Rent eight GPUs</button><button class="reset">Reset</button></div></div>
+      <div class="display"><strong class="readout" aria-live="polite"></strong><div class="figure"></div><p class="insight"></p></div>
+      <div class="model"><div>Hours = work ÷ (400 × 10¹² × GPUs × efficiency × 3,600)</div><p><b>Assumptions.</b> This is an illustrative $2.50 per GPU-hour contract. Efficiency is the fraction of ideal combined throughput delivered. Try eight GPUs at 80%. Communication and idle time count toward the bill. The original scaling experiments studied how to spend compute, while this example prices the hardware separately. <a href="#ref-2203.15556">Jordan Hoffmann et al. ↓</a></p></div></div></section><section class="lab" id="repeat"><div class="wrap">
+      <div class="story"><a class="kicker" href="#repeat">Experiment 03</a>
+      <h2>When does the reading list run out?</h2><p>The one-billion-parameter plan needs 20 billion training tokens. Your deduplicated library holds only five billion. A second pass costs just as much as the first. Does it teach the model as much?</p>
+      <div class="fields"><div><label for="repeat-0">Unique tokens</label><output for="repeat-0"></output>
+          <input id="repeat-0" type="range" min="1" max="20" step="0.5" value="5" data-unit="B" data-try="2.5"></div></div><div class="actions"><button class="btn primary try">Halve the library</button><button class="reset">Reset</button></div></div>
+      <div class="display"><strong class="readout" aria-live="polite"></strong><div class="figure"></div><p class="insight"></p></div>
+      <div class="model"><div>Passes = 20 billion training tokens ÷ unique tokens</div><p><b>Assumptions.</b> This model reads the corpus in order, once per pass. Muennighoff and colleagues found that a few repeated passes could work well in their experiments. The bars count exposures only. Predicting the value of the next pass requires held-out data. <a href="#ref-2305.16264">Niklas Muennighoff et al. ↓</a></p></div></div></section>
+    <div class="reading"><section id="estimates"><p class="kicker">Check your intuition</p><h2>Three quick estimates</h2>
+    <div class="question" data-answer="0" data-why="Four times the parameters leave one quarter of the tokens under the 6ND approximation."><h3>A 1B model gets 20B tokens. At the same compute, what does a 4B model get?</h3>
+    <div class="actions"><button class="btn" aria-pressed="false">5B</button><button class="btn" aria-pressed="false">10B</button><button class="btn" aria-pressed="false">80B</button></div><p class="answer" role="status"></p></div><div class="question" data-answer="2" data-why="The clock advances two hours on each of the eight rented devices."><h3>Eight GPUs finish in two hours. How much time do you buy?</h3>
+    <div class="actions"><button class="btn" aria-pressed="false">2 GPU-hours</button><button class="btn" aria-pressed="false">8 GPU-hours</button><button class="btn" aria-pressed="false">16 GPU-hours</button></div><p class="answer" role="status"></p></div><div class="question" data-answer="1" data-why="The hardware processed 20B tokens. Repetition left the original 4B unique tokens unchanged."><h3>You make five passes over 4B tokens. How much unique text did the model see?</h3>
+    <div class="actions"><button class="btn" aria-pressed="false">20B tokens</button><button class="btn" aria-pressed="false">4B tokens</button><button class="btn" aria-pressed="false">It depends on precision</button></div><p class="answer" role="status"></p></div></section>
+    <section><h2>What the numbers leave open</h2><p>The same work can buy a larger network, more reading, or an earlier finish. Only a validation experiment tells you which allocation makes better predictions. Run two sizes against the same untouched documents and compare loss at equal compute.</p>
+    <p class="margin-note">Anthropic’s announced pretraining limits cover every model size. Our smallest example is taking the compliment. <a href="../../manifesto/#policy">A little context ↗</a></p>
+    <div class="actions"><a class="btn" href="../../#calculators/compute">Open the calculator →</a>
+    <a class="btn" href="../../#guides/compute">Quick reference →</a></div></section>
+    <section id="sources"><h2>Original authors and research</h2><p>To the researchers who share their work in public, thank you. Every paper here represents people who designed experiments, built datasets, wrote code, and made their findings available for others to question and build on. The research and its credit belong to them.</p>
+    <ol class="references"><li id="ref-2001.08361"><b>Jared Kaplan et al.</b> · 2020<br>
+    <a href="https://arxiv.org/abs/2001.08361">Scaling Laws for Neural Language Models ↗</a> <small>arXiv 2001.08361</small><details><summary>All 10 authors</summary><p>Jared Kaplan, Sam McCandlish, Tom Henighan, Tom B. Brown, Benjamin Chess, Rewon Child, Scott Gray, Alec Radford, Jeffrey Wu, Dario Amodei</p></details></li><li id="ref-2203.15556"><b>Jordan Hoffmann et al.</b> · 2022<br>
+    <a href="https://arxiv.org/abs/2203.15556">Training Compute-Optimal Large Language Models ↗</a> <small>arXiv 2203.15556</small><details><summary>All 22 authors</summary><p>Jordan Hoffmann, Sebastian Borgeaud, Arthur Mensch, Elena Buchatskaya, Trevor Cai, Eliza Rutherford, Diego de Las Casas, Lisa Anne Hendricks, Johannes Welbl, Aidan Clark, Tom Hennigan, Eric Noland, Katie Millican, George van den Driessche, Bogdan Damoc, Aurelia Guy, Simon Osindero, Karen Simonyan, Erich Elsen, Jack W. Rae, Oriol Vinyals, Laurent Sifre</p></details></li><li id="ref-2305.16264"><b>Niklas Muennighoff et al.</b> · 2023<br>
+    <a href="https://arxiv.org/abs/2305.16264">Scaling Data-Constrained Language Models ↗</a> <small>arXiv 2305.16264</small><details><summary>All 9 authors</summary><p>Niklas Muennighoff, Alexander M. Rush, Boaz Barak, Teven Le Scao, Aleksandra Piktus, Nouamane Tazi, Sampo Pyysalo, Thomas Wolf, Colin Raffel</p></details></li></ol>
+    <p><a href="https://github.com/open-pretraining/open-pretrain/blob/main/website/pretraining-by-the-numbers.md">Companion notes and extended bibliography ↗</a></p></section>
+    <section id="verified"><h2>How this guide was made</h2><p>Assembled by <a href="https://ashita.ai">Evan Volgas (ashita.ai)</a>. We used Antigravity, Codex, and Kimi with OpenCode to help build and verify these guides. AI-assisted checks can miss errors.</p>
+    <p><b>Last verified <time datetime="2026-12-22">December 22, 2026</time>.</b> Checked the fixed compute budget, elapsed time at 80% scaling efficiency, and the ratio of repeated to unique tokens. GPU rates are examples.</p>
+    <p><a href="../#verification">Editorial standards and checks</a> · <a href="https://github.com/open-pretraining/open-pretrain/issues/new">Report an error ↗</a></p></section>
+    <section id="revisions"><h2>Revision log</h2><p><b><time datetime="2026-12-22">December 22, 2026</time></b> · The budget example now holds work fixed. The earlier calculator’s 4.5× suggested combined gain was removed as a default. Its optional multipliers remain hypothetical.</p>
+    <p><a href="../#corrections">Series corrections</a> · <a href="https://github.com/open-pretraining/open-pretraining.github.io/commits/main/by-the-numbers/pretraining/index.html">Page history</a> · <a href="https://github.com/open-pretraining/open-pretraining.github.io/commits/main/by-the-numbers/lab.js">Experiment history</a> · <a href="https://github.com/open-pretraining/open-pretrain/commits/main/website/index.html">Earlier edition</a></p></section>
+    <a class="next" href="../optimizers/">Next · Optimizers →</a>
+    </div></article></main>
+<footer><div class="wrap bottom"><a href="../../" class="brand"><img src="../../assets/mark.svg" alt="" width="38" height="38">Open Pretraining</a>
+<a href="../../#papers">Papers</a><a href="../#corrections">Revisions</a><a href="../../#contribute">Contribute</a><a href="https://github.com/open-pretraining/open-pretrain/issues/new">Report a correction ↗</a></div></footer>
+</body></html>

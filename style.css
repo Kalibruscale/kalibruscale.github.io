@@ -888,3 +888,38 @@ h3 {
     font-size: 12px;
   }
 }
+.thanks {
+  padding: clamp(22px, 3vw, 42px);
+  margin-top: 40px;
+  border-radius: 16px;
+  background: linear-gradient(120deg, #0e2d2c, #0e1927);
+  border: 1px solid #1c4444;
+}
+.thanks h2 {
+  color: var(--green);
+}
+.thanks p {
+  color: #bed0dd;
+  max-width: 80ch;
+  margin-top: 12px;
+}
+@media (max-width: 975px) {
+  nav {
+    gap: 14px;
+    font-size: 13px;
+  }
+}
+@media (max-width: 375px) {
+  #hero .btn span {
+    display: none;
+  }
+}
+main p.margin-note {
+  font-size: 15px;
+  font-style: italic;
+  color: #a8b6cc;
+  border-left: 2px solid #295873;
+  padding-left: 16px;
+  margin-top: 24px;
+  line-height: 1.65;
+}

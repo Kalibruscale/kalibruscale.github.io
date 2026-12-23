@@ -1,0 +1,68 @@
+<!doctype html>
+<html lang="en"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Post-training &amp; Personal LLMs by the Numbers · Open Pretraining</title>
+<meta name="description" content="Budget sampled answers, test the value of retries, and count the weights needed for a personal adapter.">
+<link rel="canonical" href="https://openpretrain.ai/by-the-numbers/post-training-and-personal-llms/">
+<link rel="icon" href="../../assets/mark.svg">
+<link rel="stylesheet" href="../../style.css"><link rel="stylesheet" href="../guide.css">
+<script defer src="../lab.js"></script></head>
+<body><a href="#main" class="skip">Skip to content</a>
+<header><div class="wrap top"><a class="brand" href="../../"><img src="../../assets/mark.svg" alt="" width="48" height="48">Open Pretraining</a>
+<div class="trail"><a href="../">By the Numbers</a><a href="../#verification">Methods</a><a href="../#corrections">Revisions</a></div></div></header>
+<main id="main"><article><div class="wrap lead"><a class="kicker" href="../">← By the Numbers &nbsp; / &nbsp; 05 of 05</a>
+    <h1>Post-training &amp; Personal LLMs <span>by the Numbers</span></h1>
+    <p class="deck">A tutor can try eight solutions to every problem. How many more problems will get a correct answer, and who will know which answer to keep?</p>
+    <p>Imagine a tutor working through a worksheet. A rollout is one generated attempt. Each attempt uses tokens, even if the answer is wrong. Begin by paying for the attempts, then decide whether you can use them.</p>
+    <div class="jump"><a href="#rollouts">01 &nbsp;How many answers are you buying?</a><a href="#odds">02 &nbsp;How often is there a correct answer in the pile?</a><a href="#adapter">03 &nbsp;What if the goal is to match one reader’s taste?</a><a href="#estimates">Try the quiz ↓</a></div>
+    <p class="signature">Assembled by <a href="https://ashita.ai">Evan Volgas (ashita.ai)</a> · <a href="#sources">Original authors &amp; papers</a> · <a href="#verified">AI disclosure &amp; checks</a> · <a href="#revisions">Revision log</a></p>
+    </div>
+    <noscript>Enable JavaScript to change the experiments. The text, equations and citations work without it.</noscript>
+    <section class="lab" id="rollouts"><div class="wrap">
+      <div class="story"><a class="kicker" href="#rollouts">Experiment 01</a>
+      <h2>How many answers are you buying?</h2><p>There are 128 problems in a batch. Ask for several answers to each one. Each answer averages 512 generated tokens. Set a budget of half a million output tokens and see which group sizes fit.</p>
+      <div class="fields"><div><label for="rollouts-0">Attempts per problem</label><output for="rollouts-0"></output>
+          <input id="rollouts-0" type="range" min="1" max="32" step="1" value="4" data-unit="" data-try="8"></div><div><label for="rollouts-1">Mean answer length</label><output for="rollouts-1"></output>
+          <input id="rollouts-1" type="range" min="128" max="2048" step="128" value="512" data-unit=" tokens" data-try="512"></div></div><div class="actions"><button class="btn primary try">Ask for eight answers</button><button class="reset">Reset</button></div></div>
+      <div class="display"><strong class="readout" aria-live="polite"></strong><div class="figure"></div><p class="insight"></p></div>
+      <div class="model"><div>Generated tokens = 128 × attempts × mean answer length</div><p><b>Assumptions.</b> Group relative policy optimization uses groups of sampled responses. This count excludes the prompt, reward calculations, and gradient updates. Token count alone cannot establish what fraction of a run goes to decoding. <a href="#ref-2402.03300">Zhihong Shao et al. ↓</a></p></div></div></section><section class="lab" id="odds"><div class="wrap">
+      <div class="story"><a class="kicker" href="#odds">Experiment 02</a>
+      <h2>How often is there a correct answer in the pile?</h2><p>Give a single attempt a one-in-four chance of success. Before trying eight times, estimate how often all eight answers will be wrong. Imagine a perfect checker can pick a correct answer whenever one is present.</p>
+      <div class="fields"><div><label for="odds-0">Independent attempts</label><output for="odds-0"></output>
+          <input id="odds-0" type="range" min="1" max="16" step="1" value="1" data-unit="" data-try="8"></div><div><label for="odds-1">Single-attempt success</label><output for="odds-1"></output>
+          <input id="odds-1" type="range" min="5" max="95" step="5" value="25" data-unit="%" data-try="25"></div></div><div class="actions"><button class="btn primary try">Try eight times</button><button class="reset">Reset</button></div></div>
+      <div class="display"><strong class="readout" aria-live="polite"></strong><div class="figure"></div><p class="insight"></p></div>
+      <div class="model"><div>Chance of at least one success = 1 − (1 − p)ᵏ</div><p><b>Assumptions.</b> This follows from multiplying the probabilities of independent failures. The checker is an idealization. Correlated errors, different problem difficulties and imperfect verification can all shrink the benefit. Lightman and colleagues study how to judge reasoning steps. <a href="#ref-2305.20050">Hunter Lightman et al. ↓</a></p></div></div></section><section class="lab" id="adapter"><div class="wrap">
+      <div class="story"><a class="kicker" href="#adapter">Experiment 03</a>
+      <h2>What if the goal is to match one reader’s taste?</h2><p>A reader prefers short hints to worked solutions. Try retrieving a preferred example first. If you decide to learn a change to one 4,096 by 4,096 projection, compare storing every weight with storing two narrow matrices.</p>
+      <div class="fields"><div><label for="adapter-0">Adapter rank</label><output for="adapter-0"></output>
+          <input id="adapter-0" type="range" min="4" max="128" step="4" value="16" data-unit="" data-try="64"></div></div><div class="actions"><button class="btn primary try">Raise the rank to 64</button><button class="reset">Reset</button></div></div>
+      <div class="display"><strong class="readout" aria-live="polite"></strong><div class="figure"></div><p class="insight"></p></div>
+      <div class="model"><div>Full update = 4,096² weights  ·  LoRA update = 2 × 4,096 × rank</div><p><b>Assumptions.</b> LoRA factorizes an update into two learned matrices. This example covers one projection. The base model stays resident. PersonalLLM studies individual preferences, a separate question from how efficiently an adapter stores weights. <a href="#ref-2106.09685">Edward J. Hu et al. ↓</a></p></div></div></section>
+    <div class="reading"><section id="estimates"><p class="kicker">Check your intuition</p><h2>Three quick estimates</h2>
+    <div class="question" data-answer="1" data-why="There are 1,024 answers of 512 tokens each."><h3>128 prompts, eight answers each, 512 tokens each. How many output tokens?</h3>
+    <div class="actions"><button class="btn" aria-pressed="false">65,536</button><button class="btn" aria-pressed="false">524,288</button><button class="btn" aria-pressed="false">1,048,576</button></div><p class="answer" role="status"></p></div><div class="question" data-answer="2" data-why="Both miss one quarter of the time."><h3>Two independent tries at 50% each. What is the chance that at least one succeeds?</h3>
+    <div class="actions"><button class="btn" aria-pressed="false">50%</button><button class="btn" aria-pressed="false">100%</button><button class="btn" aria-pressed="false">75%</button></div><p class="answer" role="status"></p></div><div class="question" data-answer="0" data-why="Both thin matrices contribute 4,096 × 16 weights."><h3>A rank-16 adapter on one square 4,096-wide projection has how many parameters?</h3>
+    <div class="actions"><button class="btn" aria-pressed="false">131,072</button><button class="btn" aria-pressed="false">65,536</button><button class="btn" aria-pressed="false">16,777,216</button></div><p class="answer" role="status"></p></div></section>
+    <section><h2>What the numbers leave open</h2><p>An answer can appear somewhere in a batch without ever reaching the reader. Track both the chance of generating a good candidate and the chance of selecting it. For a preference task, compare against a baseline that supplies a few examples from the same reader.</p>
+    <p class="margin-note">Anthropic left most reinforcement learning off the list. We’re trying to work out which behavior that rewards. <a href="../../manifesto/#policy">A little context ↗</a></p>
+    <div class="actions"><a class="btn" href="../../#calculators/rollouts">Open the calculator →</a>
+    <a class="btn" href="../../#guides/rollouts">Quick reference →</a></div></section>
+    <section id="sources"><h2>Original authors and research</h2><p>To the researchers who share their work in public, thank you. Every paper here represents people who designed experiments, built datasets, wrote code, and made their findings available for others to question and build on. The research and its credit belong to them.</p>
+    <ol class="references"><li id="ref-2402.03300"><b>Zhihong Shao et al.</b> · 2024<br>
+    <a href="https://arxiv.org/abs/2402.03300">DeepSeekMath: Pushing the Limits of Mathematical Reasoning in Open Language Models ↗</a> <small>arXiv 2402.03300</small><details><summary>All 11 authors</summary><p>Zhihong Shao, Peiyi Wang, Qihao Zhu, Runxin Xu, Junxiao Song, Xiao Bi, Haowei Zhang, Mingchuan Zhang, Y. K. Li, Y. Wu, Daya Guo</p></details></li><li id="ref-2305.20050"><b>Hunter Lightman et al.</b> · 2023<br>
+    <a href="https://arxiv.org/abs/2305.20050">Let&#x27;s Verify Step by Step ↗</a> <small>arXiv 2305.20050</small><details><summary>All 10 authors</summary><p>Hunter Lightman, Vineet Kosaraju, Yura Burda, Harri Edwards, Bowen Baker, Teddy Lee, Jan Leike, John Schulman, Ilya Sutskever, Karl Cobbe</p></details></li><li id="ref-2106.09685"><b>Edward J. Hu et al.</b> · 2021<br>
+    <a href="https://arxiv.org/abs/2106.09685">LoRA: Low-Rank Adaptation of Large Language Models ↗</a> <small>arXiv 2106.09685</small><details><summary>All 8 authors</summary><p>Edward J. Hu, Yelong Shen, Phillip Wallis, Zeyuan Allen-Zhu, Yuanzhi Li, Shean Wang, Lu Wang, Weizhu Chen</p></details></li><li id="ref-2409.20296"><b>Thomas P. Zollo et al.</b> · 2024<br>
+    <a href="https://arxiv.org/abs/2409.20296">PersonalLLM: Tailoring LLMs to Individual Preferences ↗</a> <small>arXiv 2409.20296</small><details><summary>All 5 authors</summary><p>Thomas P. Zollo, Andrew Wei Tung Siah, Naimeng Ye, Ang Li, Hongseok Namkoong</p></details></li><li id="ref-2305.18290"><b>Rafael Rafailov et al.</b> · 2023<br>
+    <a href="https://arxiv.org/abs/2305.18290">Direct Preference Optimization: Your Language Model is Secretly a Reward Model ↗</a> <small>arXiv 2305.18290</small><details><summary>All 6 authors</summary><p>Rafael Rafailov, Archit Sharma, Eric Mitchell, Stefano Ermon, Christopher D. Manning, Chelsea Finn</p></details></li></ol>
+    <p><a href="https://github.com/open-pretraining/open-pretrain/blob/main/website/post-training-and-personal-llms-by-the-numbers.md">Companion notes and extended bibliography ↗</a></p></section>
+    <section id="verified"><h2>How this guide was made</h2><p>Assembled by <a href="https://ashita.ai">Evan Volgas (ashita.ai)</a>. We used Antigravity, Codex, and Kimi with OpenCode to help build and verify these guides. AI-assisted checks can miss errors.</p>
+    <p><b>Last verified <time datetime="2026-12-22">December 22, 2026</time>.</b> Recomputed rollout volume, independent success probabilities, and low-rank parameter counts. No measured accuracy or training price is implied.</p>
+    <p><a href="../#verification">Editorial standards and checks</a> · <a href="https://github.com/open-pretraining/open-pretrain/issues/new">Report an error ↗</a></p></section>
+    <section id="revisions"><h2>Revision log</h2><p><b><time datetime="2026-12-22">December 22, 2026</time></b> · Removed a universal estimate for time spent decoding. The guide now distinguishes generated tokens, successful candidates, and selection accuracy.</p>
+    <p><a href="../#corrections">Series corrections</a> · <a href="https://github.com/open-pretraining/open-pretraining.github.io/commits/main/by-the-numbers/post-training-and-personal-llms/index.html">Page history</a> · <a href="https://github.com/open-pretraining/open-pretraining.github.io/commits/main/by-the-numbers/lab.js">Experiment history</a> · <a href="https://github.com/open-pretraining/open-pretrain/commits/main/website/post-training-and-personal-llms.html">Earlier edition</a></p></section>
+    <a class="next" href="../pretraining/">Back to the start · Pretraining →</a>
+    </div></article></main>
+<footer><div class="wrap bottom"><a href="../../" class="brand"><img src="../../assets/mark.svg" alt="" width="38" height="38">Open Pretraining</a>
+<a href="../../#papers">Papers</a><a href="../#corrections">Revisions</a><a href="../../#contribute">Contribute</a><a href="https://github.com/open-pretraining/open-pretrain/issues/new">Report a correction ↗</a></div></footer>
+</body></html>

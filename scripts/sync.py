@@ -2,6 +2,8 @@
 
 import json
 import shutil
+import subprocess
+import sys
 from pathlib import Path
 
 root = Path(__file__).resolve().parents[1]
@@ -30,3 +32,5 @@ assert len({p["arxiv_id"] for p in papers}) == len(papers)
 for name in ("abstracts.txt", "abstracts.jsonl"):
     shutil.copyfile(library / "corpus" / name, root / name)
 shutil.copyfile(library / "assets" / "open-pretrain.svg", root / "assets" / "mark.svg")
+
+subprocess.run([sys.executable, str(root / "scripts/build_series.py")], check=True)

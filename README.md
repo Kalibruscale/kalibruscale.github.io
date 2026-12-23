@@ -4,6 +4,8 @@
 
 A searchable literature library, five practical field guides, and interactive calculators for language model training. GitHub Pages serves the static site from the root of `main`.
 
+Read [By the Numbers](https://openpretrain.ai/by-the-numbers/), [our manifesto](https://openpretrain.ai/manifesto/), the [verification notes](https://openpretrain.ai/by-the-numbers/#verification), and [public revisions](CHANGELOG.md).
+
 ## Run locally
 
 ```bash
@@ -14,11 +16,11 @@ Open http://localhost:8000. The library loads its index from `papers.json`. No e
 
 ## Research sources and credits
 
-Guides and calculators cite their research directly. We used Antigravity, Codex, and Kimi with OpenCode to help write and build these guides.
+A great big thank-you to the researchers who share papers, code, weights, and lessons from failed experiments in public. The research credit belongs to the original authors. Assembled by [Evan Volgas (ashita.ai)](https://ashita.ai). We used Antigravity, Codex, and Kimi with OpenCode to help build and verify these guides.
 
 [arXiv descriptive metadata](https://info.arxiv.org/help/api/tou.html), including abstracts, is available under CC0. The [plain text](abstracts.txt) and [JSON Lines](abstracts.jsonl) downloads contain bibliographic information and abstracts. We link to the original papers on arXiv. Each paper retains its own license.
 
-Run `python3 scripts/sync.py` with the [research repository](https://github.com/open-pretraining/open-pretrain) checked out alongside this repo as `../open-pretrain`. This refreshes the search index, corpus exports and mark.
+Run `python3 scripts/sync.py` with the [research repository](https://github.com/open-pretraining/open-pretrain) checked out alongside this repo as `../open-pretrain`. This refreshes the search index, corpus exports, mark and the static guide pages. Paper selections live in [catalog/papers.csv](https://github.com/open-pretraining/open-pretrain/blob/main/catalog/papers.csv).
 
 ## Contribute
 
@@ -27,3 +29,5 @@ We welcome pull requests for guides, calculators, papers, and the text corpus. R
 Original site materials use [NROPL v1.0](LICENSE). Manrope is distributed under the [SIL Open Font License](assets/manrope-license.txt).
 
 Test search, calculators, corpus downloads, and responsive layouts with local Chrome and `uv run --no-project --with playwright python scripts/check_site.py` while the server runs.
+
+Run `uv run --no-project --with playwright python scripts/check_series.py` to test all 15 interactive experiments, quizzes, and page layouts. Both scripts accept a preview base URL as their first argument.

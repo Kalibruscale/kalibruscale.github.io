@@ -4,7 +4,7 @@ const terms = "https://info.arxiv.org/help/api/tou.html";
 const story =
   "https://www.nytimes.com/2026/12/21/business/openai-agents-experiment-model-wedding-daughter.html";
 const credit =
-  '<p class="credit">We used Antigravity, Codex, and Kimi with OpenCode to help write and build these guides. <a href="#contribute">Suggest a correction →</a></p>';
+  '<p class="credit">Research credit belongs to the original authors. Assembled by <a href="https://ashita.ai">Evan Volgas (ashita.ai)</a>. We used Antigravity, Codex, and Kimi with OpenCode to help build and verify these guides. <a href="by-the-numbers/#verification">Disclosure and checks</a> · <a href="by-the-numbers/#corrections">Public revisions</a> · <a href="#contribute">Suggest a correction →</a></p>';
 const guides = [
   {
     id: "compute",
@@ -236,15 +236,26 @@ const guides = [
 function fmt(n) {
   return n > 0 && n < 0.01 ? n.toPrecision(3) : n.toLocaleString("en-US", { maximumFractionDigits: 2 });
 }
+const marginalia = {
+  compute: "The GPU bills by the hour, including the hour you spend staring at the bill.",
+  optimizer: "Momentum remembers the past. This is occasionally awkward at a lab meeting.",
+  tokenizer: "One extra entry can double the file size. Choose your last emoji carefully.",
+  attention: "The cache remembers the conversation. The electricity bill remembers the cache.",
+  rollouts: "Eight attempts at the same question is research. At a pub quiz it’s grounds for removal.",
+};
 function sources(g) {
   return (
-    "<h2>Sources</h2><ol>" +
+    '<p class="margin-note">' +
+    marginalia[g.id] +
+    '</p><p><a href="by-the-numbers/' +
+    g.file +
+    '/">Explore the interactive By the Numbers guide →</a></p><h2>Sources</h2><ol>' +
     g.refs.map(([id, label]) => '<li><a href="' + arxiv(id) + '">' + label + " ↗</a></li>").join("") +
     '</ol><p><a href="' +
     repo +
     "/blob/main/website/" +
     g.file +
-    '-by-the-numbers.md">Read the full guide and bibliography ↗</a></p>'
+    '-by-the-numbers.md">Companion notes and bibliography ↗</a></p>'
   );
 }
 function showGuides(id) {
@@ -264,7 +275,7 @@ function showGuides(id) {
       sources(g) +
       credit +
       "</article>"
-    : '<h1>Field guides</h1><p class="intro">Five questions to work through before a training run. Each guide includes a worked example, a calculator, and the underlying papers.</p>' +
+    : '<h1>Field guides</h1><p class="intro">Five questions to work through before a training run. Each guide includes a worked example, a calculator, and the underlying papers. The only prerequisite is a working suspicion that someone has rounded up.</p>' +
       '<div class="cards">' +
       guides
         .map(
@@ -378,8 +389,8 @@ function showTool(id) {
 }
 function about() {
   $("page").innerHTML =
-    '<article class="copy"><h1>About Open Pretraining</h1><p class="intro">We connect the research behind language models to decisions you can test in a training run.</p>' +
-    '<h2>Where the papers come from</h2><p>The <a href="' +
+    '<article class="copy"><h1>About Open Pretraining</h1><p class="intro">We connect the research behind language models to decisions you can test in a training run. Our smallest research department is a browser tab.</p>' +
+    '<p><a href="manifesto/">Read our manifesto for open weights and public research →</a></p><h2>Where the papers come from</h2><p>The <a href="' +
     repo +
     '/blob/main/CATALOG.md">curated catalog</a> covers nine topics. Search titles, authors, arXiv IDs, and abstracts. The default order starts with selected foundational papers, then lists the remaining records by submission date.</p>' +
     '<p>Descriptive metadata, including abstracts, comes from <a href="' +
@@ -407,6 +418,8 @@ function contribute() {
     '<h2>Tell us who helped</h2><p>Identify human and AI contributions, including who wrote the poem. <a href="' +
     story +
     '">“Daughter”</a> contributions are welcome too, as long as she introduces herself. No wedding invitation required.</p>' +
+    '<p class="margin-note">Unidentified AI contributions are welcome upon cracking our entirely fictional 4,096-bit One-Time Plaid, woven from the socks that go missing in the dryer, or solving an open <a href="https://www.claymath.org/millennium-problems/">Millennium Prize Problem</a>. The haiku is due either way. <a href="manifesto/#fine-print">The fine print ↗</a></p>' +
+    "<p>Joking aside, every PR needs an authorship disclosure.</p>" +
     "<p>Every PR gets a tiny literary assignment. Write a fresh haiku or short poem arguing that Star Wars beats Star Trek and both beat the Avengers. Mix up The Lord of the Rings and Harry Potter along the way. Pick a detail the last contributor missed. We take the citations more seriously than the canon.</p>" +
     '<div class="actions"><a class="btn primary" href="' +
     repo +
