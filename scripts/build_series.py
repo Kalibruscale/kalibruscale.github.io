@@ -112,10 +112,10 @@ def shell(title, desc, body, slug=""):
 <script defer src="{relative}lab.js"></script></head>
 <body><a href="#main" class="skip">Skip to content</a>
 <header><div class="wrap top"><a class="brand" href="{prefix}"><img src="{prefix}assets/mark.svg" alt="" width="34" height="34">Open Pretraining</a>
-<div class="trail"><a href="{relative}">By the Numbers</a><a href="{prefix}#papers">Papers</a><a href="{prefix}manifesto/#debate">Debate</a><a href="{relative}#verification">Methods</a></div></div></header>
+<div class="trail"><a href="{relative}">By the Numbers</a><a href="{prefix}#guides">Guides</a><a href="{prefix}#calculators">Calculators</a><a href="{prefix}#papers">Papers</a><a href="{prefix}manifesto/#debate">Debate</a><a href="{relative}#verification">Methods</a></div></div></header>
 <main id="main">{body}</main>
 <footer><div class="wrap bottom"><a href="{prefix}" class="brand"><img src="{prefix}assets/mark.svg" alt="" width="30" height="30">Open Pretraining</a>
-<a href="{prefix}#papers">Papers ({len(papers)})</a><a href="{prefix}#about">About</a><a href="{prefix}manifesto/">Manifesto</a><a href="{relative}#corrections">Revisions</a><a href="{prefix}#contribute">Contribute</a><a href="{repo}/issues/new">Report a correction ↗</a></div></footer>
+<a href="{prefix}#papers">Papers ({len(papers)})</a><a href="{prefix}#guides">Guides</a><a href="{prefix}#about">About</a><a href="{prefix}manifesto/">Manifesto</a><a href="{relative}#corrections">Revisions</a><a href="{prefix}#contribute">Contribute</a><a href="{repo}/issues/new">Report a correction ↗</a></div></footer>
 </body></html>
 '''
 
@@ -414,11 +414,23 @@ def render_chapter(i, g):
         f"<li>{fmt_date(rdate)} {e(rtext)}</li>" for rdate, rtext in g["revisions"]
     )
     verified_time = fmt_date(g["verified_date"])
-    companion_link = (
-        f'<p style="margin-top:14px"><a href="{repo}/blob/main/scripts/dragon_train.py">Runnable PyTorch trainer (<code>scripts/dragon_train.py</code>) in open-pretrain ↗</a></p>'
-        if slug == "how-to-pretrain-your-dragon"
-        else f'<p style="margin-top:14px"><a href="{repo}/blob/main/website/{slug}-by-the-numbers.md">Companion Markdown notes and extended bibliography in open-pretrain ↗</a></p>'
-    )
+    quick_id = "dragon" if slug == "how-to-pretrain-your-dragon" else g["quick"]
+    if slug == "how-to-pretrain-your-dragon":
+        companion_link = (
+            f'<p style="margin-top:14px"><a href="../../#guides/dragon">On-site Quick Guide &amp; 8 GB VRAM Calculator →</a>'
+            f' &middot; <a href="{repo}/blob/main/scripts/dragon_train.py">Runnable PyTorch trainer (<code>scripts/dragon_train.py</code>) ↗</a></p>'
+        )
+    elif slug == "post-training-and-personal-llms":
+        companion_link = (
+            f'<p style="margin-top:14px"><a href="../../#guides/rollouts">Rollouts Quick Guide &amp; Calculator →</a>'
+            f' &middot; <a href="../../#guides/personal">Personalization Quick Guide &amp; Calculator →</a>'
+            f' &middot; <a href="{repo}/blob/main/website/{slug}-by-the-numbers.md">Repository source notes ↗</a></p>'
+        )
+    else:
+        companion_link = (
+            f'<p style="margin-top:14px"><a href="../../#guides/{quick_id}">On-site Quick Guide &amp; Calculator →</a>'
+            f' &middot; <a href="{repo}/blob/main/website/{slug}-by-the-numbers.md">Repository source notes ↗</a></p>'
+        )
     earlier_link = (
         ""
         if slug == "how-to-pretrain-your-dragon"
@@ -448,8 +460,8 @@ def render_chapter(i, g):
   <div class="bottom-box"><p>{g["takeaway"]}</p></div>
   <p class="margin-note">{e(asides[slug])} <a href="../../manifesto/#policy">Read the open-research context ↗</a></p>
   <div class="actions" style="margin-top:18px">
-    <a class="btn" href="../../#calculators/{g["quick"]}">Open the quick calculator →</a>
-    <a class="btn" href="../../#guides/{g["quick"]}">Quick reference card →</a>
+    <a class="btn" href="../../#calculators/{quick_id}">Open the quick calculator →</a>
+    <a class="btn" href="../../#guides/{quick_id}">Quick reference card →</a>
   </div>
 </div></section>
 {debates_section}

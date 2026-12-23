@@ -60,8 +60,16 @@ with sync_playwright() as pw:
             result.value.path().read_bytes()
             == (root / ("abstracts." + ext)).read_bytes()
         )
-    routes = ["compute", "optimizer", "tokenizer", "attention", "rollouts"]
-    for width in (1440, 820, 390, 320):
+    routes = [
+        "compute",
+        "optimizer",
+        "tokenizer",
+        "attention",
+        "rollouts",
+        "personal",
+        "dragon",
+    ]
+    for width in (1440, 1280, 1120, 820, 390, 320):
         page.set_viewport_size({"width": width, "height": 850})
         for route in [
             "",
@@ -76,7 +84,18 @@ with sync_playwright() as pw:
             assert page.evaluate(
                 "document.documentElement.scrollWidth <= innerWidth"
             ), (width, route)
+            if width >= 1120 and route == "":
+                tops = page.locator("nav a").evaluate_all(
+                    "els => els.map(a => Math.round(a.getBoundingClientRect().top))"
+                )
+                assert len(tops) == 6 and len(set(tops)) == 1, (width, tops)
+            if route == "guides":
+                assert page.locator('#page a[href$=".md"]').count() == 0
+                assert page.locator('#page .cards a[href^="#guides/"]').count() == len(
+                    routes
+                )
             if route.startswith(("guides/", "calculators/")):
+                assert page.locator('#page a[href$=".md"]').count() == 0
                 links = page.locator(
                     '#page a[href^="https://arxiv.org/abs/"]'
                 ).evaluate_all("els=>els.map(a=>a.href)")

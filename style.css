@@ -140,10 +140,13 @@ h2,
   display: block;
 }
 nav {
-  gap: 34px;
+  gap: 26px;
   font-size: 14px;
   font-weight: 650;
-  margin-right: 7%;
+  margin-right: 2%;
+}
+nav a {
+  white-space: nowrap;
 }
 nav a,
 .bottom > a:not(.brand) {
@@ -666,6 +669,15 @@ h3 {
 .copy p,
 .copy ol {
   margin: 16px 0 25px;
+  overflow-wrap: anywhere;
+}
+.copy code {
+  font: 500 0.88em var(--mono);
+  background: #ecefe6;
+  border: 1px solid var(--line);
+  border-radius: 5px;
+  padding: 1px 5px;
+  overflow-wrap: anywhere;
 }
 .copy h2 {
   margin-top: 40px;
@@ -765,7 +777,7 @@ h3 {
     width: 90%;
   }
   nav {
-    gap: 20px;
+    gap: 16px;
     margin-right: 0;
   }
   .controls h2 {
@@ -1005,7 +1017,7 @@ h3 {
 }
 @media (max-width: 975px) {
   nav {
-    gap: 14px;
+    gap: 12px;
     font-size: 13px;
   }
 }
