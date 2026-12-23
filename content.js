@@ -16,23 +16,23 @@ const guides = [
     paragraphs: [
       [
         "Count every token through the model",
-        "Multiply micro-batch size by sequence length, gradient accumulation, and optimizer steps. Our Nano config processes 16 × 1,024 × 16 × 9,600 = 2,516,582,400 tokens. Repeated samples count on every epoch because each pass runs the same forward and backward matmuls.",
+        "Multiply micro-batch size by sequence length, gradient accumulation, and optimizer steps. Our Nano config feeds input tensors of shape [B, S] = [16, 1,024] (16,384 tokens per micro-step, 262,144 tokens per optimizer step across 16 accumulation steps) for 16 × 1,024 × 16 × 9,600 = 2,516,582,400 tokens. Repeated samples count on every epoch because each pass runs the same forward and backward matmuls.",
       ],
       [
         "Estimate the dense FLOPs",
-        "Kaplan et al. approximate dense training cost as six floating-point operations per parameter per token: roughly two FLOPs in the forward pass and four across activation and weight gradients. For 124M parameters over 2.5B tokens, that is 1.86 × 10¹⁸ FLOPs—about 1.29 hours at 400 sustained TFLOP/s on one GPU. Measure sustained throughput at your actual sequence length and batch size, since long-context attention, activation checkpointing, and checkpoint writes lower utilization.",
+        "Kaplan et al. approximate dense training cost as six floating-point operations per parameter per token: two FLOPs in the forward pass (one multiply and one add per weight in Y = XW) and four in the backward pass (two each for activation gradients dX = dYWᵀ and weight gradients dW = XᵀdY). For 124M parameters over 2.5B tokens, that is 1.86 × 10¹⁸ FLOPs—about 1.29 hours at 400 sustained TFLOP/s on one GPU. Measure sustained throughput at your actual sequence length and batch size, since long-context attention, activation checkpointing (which adds ~2N FLOPs of recomputation for ~8ND total), and checkpoint writes lower utilization.",
       ],
       [
         "Chinchilla vs. inference-driven overtraining",
-        "Hoffmann et al. showed that compute-optimal pretraining pairs roughly 20 tokens per parameter (1.4T tokens for Chinchilla 70B). Deployed open models routinely push far past 20× to lower serving cost: Llama 3 8B trained on 15.6T tokens—1,950× its parameter count, or 97.5× Chinchilla—so a compact model carries the load of high-volume inference.",
+        "Think of pretraining like kitchen prep before dinner service, and inference like the dinner shift itself: spending extra hours prepping lets a smaller line serve far more tables per night. Hoffmann et al. showed that compute-optimal pretraining pairs roughly 20 tokens per parameter—Chinchilla 70B trained on 1.4T tokens matched Gopher 280B's training compute while reaching 67.5% on MMLU (+7 points over Gopher). Deployed open models deliberately pay extra prep compute to shrink the serving footprint: Llama 3 8B trained on 15.6T tokens—1,950× its parameter count, or 97.5× Chinchilla—so a compact 16 GB BF16 model carries high-volume inference.",
       ],
       [
         "Account for algorithmic compute multipliers",
-        "Hardware speed is only half the budget curve. Epoch AI audited over 200 evaluations from 2012 to 2023 and measured pretraining compute efficiency doubling roughly every eight months (about 3× effective compute per year) through published improvements in architectures, data filtering, scaling laws, and optimizers.",
+        "Hardware speed is only half the budget curve. Epoch AI audited over 200 language model evaluations on WikiText and Penn Treebank from 2012 to 2023 and measured the compute needed for a fixed loss halving roughly every eight months (95% CI: 5 to 14 months, about 3× effective compute per year) through published improvements in architectures, data filtering, scaling laws, and optimizers.",
       ],
       [
         "Price BF16 vs. FP8 precision realistically",
-        "Peak spec-sheet rates overstate cluster throughput. An NVIDIA H100 SXM peaks at 989 TFLOP/s in BF16 and 1,979 TFLOP/s in FP8, while real multi-node runs typically sustain 35% to 55% MFU. Block-scaled FP8 with FP32 accumulation—used by DeepSeek-V3 across 14.8T tokens in 2.664M H800-hours—captures that speedup cleanly, though heavily overtrained models degrade faster under aggressive post-training quantization.",
+        "Peak spec-sheet rates overstate cluster throughput. An NVIDIA H100 SXM peaks at 989 TFLOP/s in BF16 (2 bytes/weight) and 1,979 TFLOP/s in FP8 (1 byte/weight), while real multi-node runs typically sustain 35% to 55% MFU. Block-scaled FP8 with FP32 accumulation—used by DeepSeek-V3 (671B total, 37B active MoE parameters) across 14.8T tokens in 2.664M H800-hours of pretraining (2.788M total)—captures that speedup cleanly, though heavily overtrained models degrade faster under aggressive post-training quantization.",
       ],
     ],
     refs: [
@@ -72,23 +72,23 @@ const guides = [
     paragraphs: [
       [
         "Account for every static buffer",
-        "Mixed-precision AdamW stores FP32 master weights (4 bytes), FP32 gradients (4 bytes), and two FP32 moment buffers (8 bytes). That adds up to 16 bytes per parameter, or 16 GB per billion weights before a single activation or KV cache allocates.",
+        "A BF16 checkpoint is only the engine block; training has to haul the spare parts and gauges alongside it. Mixed-precision AdamW holds FP32 master weights (4 bytes), FP32 gradients (4 bytes), and two FP32 moment buffers—first moment m and second moment v (4 + 4 = 8 bytes)—for 16 bytes per parameter. A 1B-parameter model that weighs 2 GB on disk in BF16 therefore claims 16 GB of static VRAM before a single activation or KV cache allocates (18 GB if BF16 working weights stay resident beside the FP32 master copy).",
       ],
       [
         "Count the hybrid Muon split",
-        "Muon keeps a single momentum buffer for the 2D hidden matrices it orthogonalizes, saving 4 bytes per eligible weight (12 B/param). Embeddings, the output head, and 1D normalization layers stay on AdamW. Routing 70% of a billion parameters to Muon frees 2.8 GB of static memory while matching or beating AdamW convergence.",
+        "Muon keeps a single FP32 momentum buffer for the 2D hidden projection matrices [d_out, d_in] it orthogonalizes (Q/K/V/O and MLP weights), dropping the second moment buffer to save 4 bytes per eligible weight (12 B/param). Token embeddings [V, d], the output head, and 1D normalization scales [d] stay on AdamW. Routing 70% of a billion parameters to Muon frees 2.8 GB of static memory while matching or beating AdamW convergence.",
       ],
       [
         "Weigh Muon, AdamW, and SOAP on wall-clock time",
-        "Matrix-aware optimizers spend extra step math to reach target loss in fewer tokens. Moonlight matched update RMS with 0.2 · √max(m, n) and reported roughly 2× compute efficiency at compute-optimal scale. SOAP runs Adam inside Shampoo's eigenbasis (~20 bytes/param) and reported over 40% fewer iterations and over 35% faster wall-clock time on large batches. Always compare wall-clock hours to a matched validation loss with independently tuned learning rates.",
+        "Matrix-aware optimizers spend extra step math to reach target loss in fewer tokens. Moonlight (3B active / 16B total MoE trained on 5.7T tokens) matched update RMS with 0.2 · √max(m, n) and reported roughly 2× compute efficiency at compute-optimal scale. SOAP runs Adam inside Shampoo's eigenbasis (~20 bytes/param) and reported over 40% fewer iterations and over 35% faster wall-clock time than AdamW (~20% faster than Shampoo) on 360M and 660M large-batch runs. Always compare wall-clock hours to a matched validation loss with independently tuned learning rates.",
       ],
       [
         "Amortize Newton-Schulz with larger batches",
-        "Five BF16 Newton-Schulz orthogonalization steps execute once per optimizer step, not per token. Their FLOP overhead relative to forward and backward matmuls scales roughly as 4m / B_tok for hidden width m and global token batch B_tok. At m = 4,096 and a tiny 16K-token batch, orthogonalization matches the matmul cost (100%); at a 4M-token batch it drops to 0.41%.",
+        "Five BF16 Newton-Schulz orthogonalization steps execute m × m matrix multiplies once per optimizer step, not per token. Their FLOP overhead relative to forward and backward matmuls scales roughly as 4m / B_tok for hidden width m and global token batch B_tok. At m = 4,096 and a tiny 16K-token batch, orthogonalization matches the matmul cost (100%); at a 4M-token batch it drops to 0.41%—which pairs naturally with Essential AI's finding that Muon retains data efficiency at large batch sizes beyond AdamW's critical batch size.",
       ],
       [
         "Pair WSD schedules with QK-Clip stability",
-        "MiniCPM replaced horizon-locked cosine decay with Warmup-Stable-Decay (WSD): hold a constant plateau so any checkpoint can keep training or branch into a short 1 − √p cooldown on curated data. For trillion-token stability, Kimi K2 paired Muon with QK-Clip, rescaling W_Q and W_K by √(τ / S_max) whenever a head's maximum attention logit exceeds threshold τ (such as 100), training across 15.5T tokens without loss spikes.",
+        "MiniCPM (1.2B and 2.4B non-embedding models) replaced horizon-locked cosine decay with Warmup-Stable-Decay (WSD): hold a constant plateau so any checkpoint can keep training or branch into a short 1 − √p cooldown on curated data without retraining from scratch. For trillion-token stability, Kimi K2 (32B active / 1T total MoE) paired Muon with QK-Clip, rescaling W_Q and W_K by √(τ / S_max) whenever a head's maximum attention logit exceeds threshold τ (such as 100), training across 15.5T tokens without a single loss spike.",
       ],
     ],
     refs: [
@@ -126,19 +126,19 @@ const guides = [
     paragraphs: [
       [
         "Measure fertility and the k² prefill tax",
-        "Subword BPE packs common English into dense tokens while splitting non-Latin scripts, digits, or technical terms into fragments. Dagan et al. showed that domain-tuned tokenizers compress specialized text much tighter per entry, paying back the cost of switching past roughly 50B tokens. A k× fertility penalty increases decode tokens and context consumption by k×—and drives quadratic self-attention prefill cost up by k².",
+        "Subword BPE packs common English into dense tokens while splitting non-Latin scripts, digits, or technical terms into fragments. Dagan et al. showed that domain-tuned tokenizers compress specialized text much tighter per entry, paying back the cost of switching past roughly 50B tokens. A k× fertility penalty stretches a 2,048-token document to 2,048k tokens (3,072 at k = 1.5), raising decode steps and KV slots by k× while expanding quadratic [S, S] self-attention prefill work by k² (2.25× at k = 1.5).",
       ],
       [
         "Compare tied vs. untied embeddings across scale",
-        "Every vocabulary entry needs a vector of hidden width d (V × d tied, or 2 × V × d when input embeddings and the output head are untied). At 500M scale (d = 1,024), a 128k untied table claims 262M weights—over half the entire network—which is why small models tie embeddings and stay near 16k–50k entries. By 8B (d = 4,096) and 70B (d = 8,192), an untied 128k table shrinks to roughly 13% and 3.0% of total weights, matching Tao et al.'s vocabulary scaling law.",
+        "Every vocabulary entry needs a vector of hidden width d: an embedding table of shape [V, d] when tied, or 2 × V × d when input embeddings and the output head are untied. At 500M scale (d = 1,024), a 128k untied table claims 262M weights—over half the entire network—which is why small models tie embeddings and stay near 16k–50k entries. By 8B (d = 4,096) and 70B (d = 8,192), an untied 128k table shrinks to roughly 13% and 3.0% of total weights. Tao et al.'s vocabulary scaling law confirms the trend: raising a 3B model from 32K to 43K lifted ARC-Challenge from 29.1 to 32.0 at the same 2.3 × 10²¹ FLOPs, and their fit predicts at least 216K entries for Llama 2 70B (vs. its 32K vocab).",
       ],
       [
         "Check the exact 65,536 uint16 boundary",
-        "Unsigned 16-bit integers hold IDs 0 through 65,535—up to 65,536 contiguous entries at two bytes per token. Adding entry 65,537 forces uint32 storage (four bytes per token), immediately doubling dataset disk space and host I/O bandwidth. Count special and reserved tokens before freezing the table, pad vocab size to a multiple of 64 for Tensor Cores, and encode validation shards with the same dtype.",
+        "Token IDs work like stamped locker numbers on fixed-width metal plates: a four-digit plate fits lockers 0000 through 9999 cleanly, and adding locker 10000 forces you to replace every plate in the hallway with a wider one. Unsigned 16-bit integers (uint16) hold IDs 0 through 65,535—up to 65,536 contiguous entries at 2 bytes per token. Adding entry 65,537 forces uint32 storage (4 bytes per token), doubling a 100B-token corpus from 200 GB to 400 GB on disk and doubling host-to-GPU I/O bandwidth. Count special and reserved tokens before freezing the table, pad vocab size to a multiple of 64 for Tensor Cores, and encode validation shards with the same dtype.",
       ],
       [
         "Consider byte-patch alternatives",
-        "Meta's Byte Latent Transformer (BLT) removes fixed subword vocabularies altogether, grouping raw bytes into variable-length patches (roughly 4.5–8 bytes each) using a lightweight byte entropy model. At 8B parameters over 4T bytes, BLT matched BPE quality while reducing inference FLOPs by up to 50% and avoiding sharp fertility cliffs across scripts and code.",
+        "Meta's Byte Latent Transformer (BLT) removes fixed subword vocabularies altogether, using a lightweight next-byte entropy model to cut raw bytes into variable-length patches (roughly 4.5–8 bytes each)—long patches across predictable prose, short patches where entropy spikes. At 8B parameters over 4T bytes, BLT matched BPE quality while reducing inference FLOPs by up to 50% and avoiding sharp fertility cliffs across scripts and code.",
       ],
     ],
     refs: [
@@ -174,23 +174,23 @@ const guides = [
     paragraphs: [
       [
         "Separate FlashAttention tiling from persistent KV state",
-        "FlashAttention tiles attention blocks inside fast on-chip SRAM so training and prefill never write quadratic S × S score matrices to off-chip HBM. During autoregressive decoding, however, past key and value vectors must stay resident across steps—costing 2 × layers × KV heads × head width × cached tokens × sequences × bytes per element.",
+        "Standard attention cooks by walking back to the pantry after every chopped carrot: it writes the full [S, S] score matrix out to off-chip HBM (16–80+ GB, ~2–3 TB/s) and reads it right back for softmax and dropout. FlashAttention keeps a cutting board right beside the stove—tiling Q, K, and V blocks inside fast on-chip SRAM (~20 MB, ~19 TB/s on A100) with online softmax so the quadratic S × S matrix never hits HBM, delivering a 3× wall-clock speedup on GPT-2 (1K context) with exact math. During autoregressive decoding, however, past key and value tensors of shape [B, H_kv, S, d_head] must stay resident across steps, costing 2 × layers × KV heads × head width × cached tokens × sequences × bytes per element.",
       ],
       [
         "Compress the cache with GQA and DeepSeek MLA",
-        "On an 80-layer 70B model in BF16, classic multi-head attention (64 KV heads) burns 320 GiB for one 128K conversation. Grouped-query attention shares each KV head across query groups: dropping to 8 KV heads (Llama 3 70B) cuts that cache 8× to 40 GiB. DeepSeek-V2's Multi-Head Latent Attention projects keys and values into a 512-dim joint latent plus a 64-dim decoupled RoPE vector, shrinking KV cache by 93.3% down to 8.58 GiB at 128K.",
+        "Instead of printing an identical reference binder for every reader at a table, grouped-query attention (GQA) lets a group of query heads share one key-value binder, keeping multi-head quality at near-MQA decode speed while uptraining from existing MHA checkpoints with just 5% of original pretraining compute. On an 80-layer 70B model in BF16 (d_head = 128), classic multi-head attention (64 KV heads) burns 320 GiB for one 128K conversation; dropping to 8 KV heads (8 query heads per KV group, as in Llama 3 70B) cuts that cache 8× to 40 GiB. DeepSeek-V2's Multi-Head Latent Attention (MLA) projects keys and values into a 512-dim joint latent plus a 64-dim decoupled RoPE vector per token, shrinking KV cache by 93.3% down to 8.58 GiB at 128K and lifting max generation throughput 5.76×.",
       ],
       [
         "Bound local layers with 5:1 sliding windows",
-        "Gemma 3 alternates five local sliding-window layers (capped at 1,024 tokens) for every one global full-context layer. Across a 60-layer stack at 128K context, fifty layers stop growing at 1,024 slots while only ten layers track the full prompt, cutting total KV memory to 5.20 GiB.",
+        "Gemma 3 alternates five local sliding-window layers (capped at a 1,024-token ring buffer) for every one global full-context layer, cutting KV growth with prompt length to one-sixth that of a uniform stack. Across a 60-layer stack at 128K context, fifty layers stop growing at 1,024 slots while only ten layers track the full prompt, cutting total KV memory to 5.20 GiB.",
       ],
       [
         "Avoid training logit spikes with chunked cross-entropy",
-        "Materializing full [B, S, V] output logits during training often dwarfs attention activations: 16,384 tokens against a 128k vocabulary consumes 16.78 GB for FP32 logits and gradients alone. Liger Kernel fuses the final linear projection and cross-entropy in Triton chunks (e.g., 2,048 tokens at a time), cutting peak VRAM by roughly 60% while lifting throughput by about 20%.",
+        "Materializing full [B, S, V] output logits during training often dwarfs attention activations: 16,384 tokens against a 128k vocabulary allocates 16,384 × 128,000 × 4 bytes × 2 = 16.78 GB for FP32 logits and gradients alone. Liger Kernel fuses the final linear projection and cross-entropy in Triton chunks (at 2,048 tokens per chunk, [2,048, 128,000] drops peak logit buffers 8× to 2.10 GB), cutting total peak VRAM by roughly 60% while lifting throughput by about 20%.",
       ],
       [
         "Watch the GPU roofline during decode",
-        "Prefilling a 512-token prompt reuses model weights across all 512 tokens and saturates Tensor Cores. Generating one token at a time streams the entire weight matrix and KV cache from HBM for a single vector-matrix step, leaving compute units bandwidth-starved. Larger live batches, FP8 KV caches, and speculative decoding raise arithmetic intensity back toward the roofline.",
+        "An H100 SXM pairs 989 TFLOP/s of BF16 compute with 3.35 TB/s of HBM3 bandwidth, placing its arithmetic ridge point near 295 FLOPs/byte. Prefilling a 512-token prompt reuses each loaded weight across all 512 tokens and saturates Tensor Cores. Generating one token at a time (batch = 1) streams the entire weight matrix and KV cache from HBM for a single vector-matrix step—about 1 FLOP/byte in BF16, nearly 300× below the compute roof. Larger live batches, FP8 weights and KV caches, and speculative decoding raise arithmetic intensity back toward the roofline.",
       ],
     ],
     refs: [
@@ -229,23 +229,23 @@ const guides = [
     paragraphs: [
       [
         "Drop the PPO value critic with GRPO groups",
-        "Standard PPO keeps policy, reference, reward, and trainable value-critic networks in VRAM. GRPO removes the value critic by sampling a group of completions per prompt (for example, 128 prompts × 8 answers = 1,024 completions) and scoring each against its group baseline—reclaiming roughly a quarter of RL model memory.",
+        "Instead of hiring a separate full-time judge to predict every student's baseline score, GRPO grades a batch of essays for the same prompt on a curve against their own group average. Standard PPO holds four large networks in VRAM: trainable policy, frozen reference, reward model, and a trainable value critic (whose weights, gradients, and AdamW states match the policy's 16 B/param footprint). GRPO drops the value critic by sampling G completions per prompt (for example, 128 prompts × 8 answers = 1,024 completions) and scoring each with group-normalized advantage A_i = (r_i − mean(r)) / std(r)—reclaiming roughly a quarter of RL model memory and helping DeepSeekMath 7B reach 51.7% on MATH (60.9% with 64-sample self-consistency).",
       ],
       [
         "Price the decode vs. update GPU-hour split",
-        "At 512 mean output tokens across 1,024 completions, one rollout batch generates 524,288 tokens before a single policy gradient step runs. Across verifiable RL runs such as DeepSeek-R1, autoregressive generation routinely accounts for 43% to 57% of total GPU-hours, and a few long completions stall synchronous batches unless generation and updates overlap.",
+        "At 512 mean output tokens across 1,024 completions, one rollout batch generates 524,288 memory-bound decode tokens before a single compute-bound policy gradient step runs. Across verifiable RL runs such as DeepSeek-R1, autoregressive generation routinely accounts for 43% to 57% of total GPU-hours, and a few long completions stall synchronous batches as active batch size shrinks unless generation and updates overlap.",
       ],
       [
         "Measure the pass@k verifier gap",
-        "Drawing k samples lifts the chance that one candidate solves the task (pass@k), yet users only see what the reward model or test harness selects. A noisy verifier leaves large pass@k headroom stranded; tightening unit tests or grading rules often beats expanding the rollout group.",
+        "Drawing k samples lifts the chance that one candidate solves the task (pass@k), yet users only see what the reward model or test harness selects. If a model hits 60% pass@64 while a noisy reward model picks a right answer only 35% of the time, 25 points of solved capability stay stranded; tightening unit tests, compilers, or math checkers often beats expanding the rollout group.",
       ],
       [
         "Compare test-time reasoning against 70B single-shot cost",
-        "Snell et al. showed that scaling inference compute on a smaller model can outperform a much larger single-shot model on verifiable problems. Check the HBM crossover before deploying: at batch size 32 with a 1,000-token prompt in FP16, an 8B model streaming ~1,120 reasoning tokens reaches the per-query HBM cost of a single-shot 70B reply (~0.0196¢/query) while taking roughly 4× longer to finish.",
+        "Snell et al. showed that compute-optimal test-time allocation improves scaling efficiency by more than 4× over best-of-N and lets a smaller model outperform a 14× larger single-shot model at matched FLOPs when the base model has nontrivial pass rates. Check the HBM crossover before deploying: at batch size 32 with a 1,000-token prompt in FP16, an 8B model streaming ~1,120 reasoning tokens reaches the per-query HBM cost of a single-shot 70B reply (~0.0196¢/query) while taking roughly 4× longer to finish.",
       ],
       [
         "Run offline preference baselines first",
-        "Before operating an online rollout loop, benchmark DPO on existing chosen/rejected pairs or Winning-Only in-context retrieval on user history. Online RL earns its complexity when a reliable programmatic verifier exists and exploration uncovers solutions absent from static logs.",
+        "Before operating an online rollout loop, benchmark DPO on existing (prompt, chosen, rejected) pairs or Winning-Only in-context retrieval on user history. Rafailov et al. reparameterized the RLHF reward in closed form as a binary classification loss—zero online sampling and no separate reward model, just the policy and a frozen reference pass. Online RL earns its complexity when a reliable programmatic verifier exists and exploration uncovers solutions absent from static logs.",
       ],
     ],
     refs: [
@@ -286,23 +286,23 @@ const guides = [
     paragraphs: [
       [
         "Start with Winning-Only ICL for cold starts",
-        "PersonalLLM showed that placing a user's previously chosen replies directly in the prompt—Winning-Only In-Context Learning—adapts an 8B model in 10 to 30 examples with zero weight updates, zero adapter storage, and instant edits. When a user has fewer than ~50 preference samples or shifting tastes, prompting beats fine-tuning on cost and turnaround.",
+        "PersonalLLM showed that placing a user's previously chosen replies directly in the prompt—Winning-Only In-Context Learning—adapts an 8B model in 10 to 30 examples (~1,500–4,000 input tokens, easily amortized with prefix caching) with zero weight updates, zero adapter storage, and instant edits. When a user has fewer than ~50 preference samples or shifting tastes, prompting beats fine-tuning on cost and turnaround.",
       ],
       [
         "Why demographic persona prompts collapse",
-        "PRISM (1,500 participants across 75 countries) and PersonalLLM both measured how poorly broad persona prompts represent individual judgment. Prompting with 500 PersonaHub descriptions collapsed onto a single majority winner on roughly 90% of prompts. Modeling user tastes with PersonalLLM's Dirichlet(α = 0.05) reward ensembles cut majority collapse to ~50% and reached 0.839 OpinionQA alignment.",
+        "PRISM (1,500 participants across 75 countries, 8,011 live conversations with 21 LLMs) and PersonalLLM both measured how poorly broad persona prompts represent individual judgment. Prompting with 500 PersonaHub descriptions collapsed onto a single majority winner on roughly 90% of prompts. Modeling user tastes with PersonalLLM's Dirichlet(α = 0.05) reward ensembles cut majority collapse to ~50% and reached 0.839 OpinionQA alignment.",
       ],
       [
         "Bridge prompting and weights with reward routing",
-        "For products serving thousands of users with recurring tone or format preferences, lightweight preference routing avoids per-user training pipelines. A shared base model generates a small candidate pool while a per-user reward weight vector selects the response aligned with that user's history.",
+        "For products serving thousands of users with recurring tone or format preferences, lightweight preference routing avoids per-user training pipelines. A shared base model generates a small candidate pool while a per-user reward weight vector (32–64 bytes in FP32 across 8–16 base reward models, versus ~40–84 MB for a per-user adapter) selects the response aligned with that user's history.",
       ],
       [
         "Train QLoRA + DPO adapters when tacit taste repeats",
-        "Once a user builds hundreds of consistent preference pairs—or needs private, on-device adaptation without resending prompt history on every turn—low-rank fine-tuning earns its keep. LoRA freezes the base model and learns low-rank A and B matrices across target projections, storing only ~40–84 MB of BF16 adapter weights per user on an 8B backbone.",
+        "LoRA works like laying a clear acetate sheet over a laminated road map: the base map stays untouched underneath, and each driver marks only their own detours on a thin overlay that swaps in or out in seconds. Once a user builds hundreds of consistent preference pairs—or needs private, on-device adaptation without resending prompt history on every turn—low-rank fine-tuning earns its keep. For each frozen [d_out, d_in] weight matrix W_0, LoRA learns a rank-r update ΔW = BA from two skinny matrices B [d_out, r] and A [r, d_in] (Hu et al. cut GPT-3 175B trainable weights 10,000× and training VRAM 3× with zero added inference latency once merged). On an 8B backbone (d = 4,096, L = 32, r = 16), an adapter stores only ~40–84 MB of BF16 weights per user.",
       ],
       [
         "Budget static QLoRA VRAM before launching",
-        "QLoRA stores frozen base weights in 4-bit NormalFloat (NF4, ~0.55 bytes/param including double-quantized scale factors) while holding trainable adapter weights, gradients, and AdamW states in full precision (16 bytes per trainable weight). For an 8B base model with rank-16 adapters across 7 projections, static memory lands near 4.87 GB—leaving ample room for activations on a single 8–12 GB GPU.",
+        "QLoRA stores frozen base weights in 4-bit NormalFloat (NF4, ~0.55 bytes/param including double-quantized scale factors) while holding trainable adapter weights, gradients, and AdamW states in full precision (16 bytes per trainable weight), with paged optimizers absorbing activation spikes—enough for Dettmers et al. to fine-tune a 65B model on one 48 GB GPU at 16-bit task quality. For an 8B base model with rank-16 adapters across 7 projections (29.36M trainable weights), static memory lands at 4.40 GB NF4 base + 0.47 GB FP32 adapter states = 4.87 GB, leaving ample room for activations on a single 8–12 GB GPU.",
       ],
     ],
     refs: [
@@ -348,19 +348,19 @@ const guides = [
       ],
       [
         "Cut a lean 16,384 tied uint16 tokenizer",
-        "Bolting a 128k frontier vocabulary onto an 85M backbone (d = 768, 71.98M non-embedding weights) spends 197M weights on untied embeddings (73% of the model) and crashes 8 GB on unchunked logits alone. A domain-matched 16,384 byte-level BPE with tied embeddings cuts embedding share to 14.9%, keeps the 1.69B-token shard in uint16 (3.4 GB instead of 6.8 GB), and compresses ML papers to ~3.6–3.8 bytes/token.",
+        "Bolting a 128k frontier vocabulary onto an 85M backbone (d = 768, 71.98M non-embedding weights) spends [128,000, 768] × 2 ≈ 197M weights on untied embeddings (73% of the model) and crashes 8 GB on unchunked logits alone. A domain-matched 16,384 byte-level BPE with tied embeddings ([16,384, 768] = 12.58M weights, 25.2 MB in BF16) cuts embedding share to 14.9%, keeps the 1.69B-token shard in uint16 (3.4 GB instead of 6.8 GB), and compresses ML papers to ~3.6–3.8 bytes/token.",
       ],
       [
         "Account for all four VRAM slices",
-        "A 169 MB BF16 checkpoint hides four live training slabs. On Dragon 85M (B = 4, S = 1,024, V = 16,384), routing the 71.96M 2D hidden weights (85.1%) to Hybrid Muon trims static state from 1.35 GB to 1.07 GB. Selective block checkpointing shrinks Flash SDPA activations from 1.28 GB to 0.18 GB. Chunked linear cross-entropy (512 tokens per chunk, following Liger Kernel) cuts logits from 0.54 GB to 0.07 GB. With 0.65 GB reserved for CUDA and allocator overhead, peak VRAM lands at 1.96 GB—leaving 6.04 GB free.",
+        "A 169 MB BF16 checkpoint hides four live training slabs. On Dragon 85M (B = 4, S = 1,024, V = 16,384), routing the 71.96M 2D hidden weights (85.1%) to Hybrid Muon trims static state from 1.35 GB to 1.07 GB. Selective block checkpointing shrinks Flash SDPA activations from 1.28 GB to 0.18 GB. Chunked linear cross-entropy (512 tokens per chunk, following Liger Kernel) shrinks FP32 logits plus gradients from [4,096, 16,384] × 8 B = 0.54 GB down to [512, 16,384] × 8 B = 0.07 GB. With 0.65 GB reserved for CUDA and allocator overhead, peak VRAM lands at 1.96 GB—leaving 6.04 GB free.",
       ],
       [
         "Run two-stage WSD annealing with gradient accumulation",
-        "Accumulating 32 micro-batches of 4 × 1,024 delivers a 131,072-token global batch at zero extra activation memory. Pair Hybrid Muon with MiniCPM's Warmup-Stable-Decay schedule: spend 90% of tokens (~1.52B) on a constant plateau over filtered open text such as FineWeb-Edu, then run the final 10% cooldown (169M tokens) on 10% local papers plus 90% replay. Dragon makes 3.27 passes over the 193 train papers as the learning rate decays—right inside the 4-epoch knee.",
+        "Gradient accumulation works like hauling 32 tons of gravel across a bridge rated for 1 ton: you make 32 small trips, dump each load onto the same pile on the far bank, and only spread the gravel once the full load has arrived. Running 32 micro-batches of [4, 1,024] tokens and summing gradients in place delivers a 131,072-token global batch at zero extra activation memory (reusing the same 0.18 GB slab 32 times). Pair Hybrid Muon with MiniCPM's Warmup-Stable-Decay schedule: spend 90% of tokens (~1.52B) on a constant plateau over filtered open text such as FineWeb-Edu (1.3T educational tokens filtered from FineWeb), then run the final 10% cooldown (169M tokens) on 10% local papers plus 90% replay. Dragon makes 3.27 passes over the 193 train papers as the learning rate decays—right inside the 4-epoch knee.",
       ],
       [
         "Verify in bits per byte",
-        'Perplexity shifts with vocabulary size, so compare runs using held-out bits per byte (BPB) on the quarantined 21 validation papers (~2.0 MB UTF-8). You can run the recipe in the standalone PyTorch trainer (<a href="' +
+        'Comparing perplexity across two different tokenizers is like comparing miles-per-tank on cars with different tank sizes: a bigger vocabulary packs more bytes into each token, making per-token loss look higher even when the model compresses the text better. Held-out bits per byte—BPB = (total nats / ln 2) / total UTF-8 bytes—acts like miles-per-gallon by normalizing to raw file size on the quarantined 21 validation papers (~2.0 MB UTF-8). You can run the recipe in the standalone PyTorch trainer (<a href="' +
           repo +
           '/blob/main/scripts/dragon_train.py">scripts/dragon_train.py ↗</a>), finishing a 1.69B-token Chinchilla run in roughly 18.6 hours at 18 sustained TFLOP/s.',
       ],
