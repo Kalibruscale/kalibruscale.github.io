@@ -14,8 +14,9 @@ repo = "https://github.com/open-pretraining/open-pretrain"
 site = "https://github.com/open-pretraining/open-pretraining.github.io"
 commons_note = (
     "Every formula, benchmark, and ablation in this guide traces back to researchers who "
-    "published their derivations, code, datasets, and failures in the open. Research credit "
-    "belongs to the original authors linked below."
+    "published their methods, derivations, and empirical results in public—with many also "
+    "releasing code, weights, datasets, and failure analyses. Research credit belongs to "
+    "the original authors linked below."
 )
 disclosure = (
     'Maintained by <a href="https://tryardent.com">Ardent</a>. '

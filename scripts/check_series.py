@@ -120,6 +120,9 @@ with sync_playwright() as pw:
             # Exercise blueprint hero controls & SVG
             hero_svg = page.locator(".hero-svg")
             assert hero_svg.evaluate("el => el.children.length > 0"), url
+            if url.endswith("/how-to-pretrain-your-dragon/"):
+                hero_cap = page.locator("[data-hero] .hero-lab-caption").inner_text()
+                assert "18.6h Chinchilla" in hero_cap, hero_cap
             for btn in page.locator("[data-hero] [data-hg]").all():
                 btn.click()
                 assert "NaN" not in page.locator("[data-hero]").inner_text()

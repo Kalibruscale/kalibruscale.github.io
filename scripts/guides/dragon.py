@@ -339,14 +339,20 @@ guide = dict(
                     "from torch.utils.checkpoint import checkpoint\n"
                     "for block in self.blocks:\n"
                     "    x = checkpoint(block, x, cos, sin, use_reentrant=False) if self.training else block(x, cos, sin)\n\n"
-                    "# 2) Chunked CE + z-loss (512 tokens at a time — 67 MB peak logits!):\n"
+                    "# 2) Checkpointed chunked CE + z-loss (512 tokens at a time — 67 MB peak logits!):\n"
+                    "# Wrapping each chunk in checkpoint() is required; an uncheckpointed loop retains every\n"
+                    "# chunk's [512, V] logits in autograd until backward(). See scripts/dragon_train.py.\n"
                     "h_flat, t_flat = h.reshape(-1, h.size(-1)), targets.reshape(-1)\n"
-                    "total_loss, n_chunks = 0.0, (h_flat.size(0) + 511) // 512\n"
+                    "n_tok = t_flat.numel()\n"
+                    "def chunk_loss(hc, tc, w):\n"
+                    "    lc = F.linear(hc, w)\n"
+                    "    ce = F.cross_entropy(lc.float(), tc, reduction=\"sum\")\n"
+                    "    lz = torch.logsumexp(lc.float(), dim=-1).pow(2).sum()\n"
+                    "    return ce + self.cfg.z_loss_weight * lz\n"
+                    "total_loss = torch.zeros((), device=h.device, dtype=torch.float32)\n"
                     "for hc, tc in zip(h_flat.split(512), t_flat.split(512)):\n"
-                    "    lc = self.lm_head(hc)\n"
-                    "    ce = F.cross_entropy(lc, tc)\n"
-                    "    lz = torch.logsumexp(lc.float(), dim=-1).pow(2).mean()\n"
-                    "    total_loss = total_loss + (ce + self.cfg.z_loss_weight * lz) / n_chunks</code></pre>",
+                    "    total_loss = total_loss + checkpoint(chunk_loss, hc, tc, self.lm_head.weight, use_reentrant=False)\n"
+                    "total_loss = total_loss / n_tok</code></pre>",
                     "Without FlashAttention, eager attention stores <code>4 · L · H · B · S²</code> bytes of score matrices. That adds <b>2.42 GB</b> at <code>B = 4, S = 2,048</code>, making Flash SDPA mandatory on 8 GB GPUs.",
                 ],
             ),
@@ -444,13 +450,17 @@ guide = dict(
                     "    \"adam_lr\": 0.0006, \"muon_lr\": 0.02, \"weight_decay\": 0.1\n"
                     "  }\n"
                     "}</code></pre>",
-                    "<b>Stage 1</b> runs 11,610 steps (1.52B tok) on FineWeb-Edu. <b>Stage 2</b> runs 1,290 WSD cooldown steps (169M tok) on 10% papers and 90% replay.",
-                    "<pre><code># Stage 1: train on FineWeb-Edu uint16 shard, evaluating every 500 steps on 21 held-out papers\n"
+                    "<b>Stage 1</b> runs 11,610 steps (1.52B tok) on FineWeb-Edu using <code>--stop-at 11610</code> so the full 12,900-step WSD horizon stays on its flat plateau. <b>Stage 2</b> resumes with <code>--allow-data-change</code> for the final 1,290 WSD cooldown steps (169M tok) on 10% papers and 90% replay.",
+                    "<pre><code># Stage 1: run 11,610 plateau steps on FineWeb-Edu, keeping the 12,900-step WSD schedule horizon\n"
                     "python3 -m src.train --config configs/dragon_85m.json \\\n"
                     "  --data data/fineweb_edu_16k.bin --val-data data/papers_val_21.bin \\\n"
-                    "  --optimizer muon --schedule wsd --steps 12900 --save-dir checkpoints/dragon85 --compile\n\n"
-                    "# For Stage 2 annealing, swap --data to your 10%-papers/90%-replay uint16 mix at step 11,610\n"
-                    "# (after building the cooldown shard with 3.27 shuffled epochs of the 193 train papers).</code></pre>",
+                    "  --optimizer muon --schedule wsd --steps 12900 --stop-at 11610 \\\n"
+                    "  --save-dir checkpoints/dragon85 --compile\n\n"
+                    "# Stage 2: resume from step 11,610 on the 10%-papers/90%-replay cooldown shard (3.27 epochs of 193 train papers)\n"
+                    "python3 -m src.train --config configs/dragon_85m.json \\\n"
+                    "  --data data/stage2_papers_replay_16k.bin --val-data data/papers_val_21.bin \\\n"
+                    "  --optimizer muon --schedule wsd --steps 12900 \\\n"
+                    "  --resume checkpoints/dragon85/checkpoint.pt --allow-data-change --compile</code></pre>",
                 ],
             ),
             sidebar=(
@@ -517,14 +527,14 @@ guide = dict(
                 "<p>Second, <b>convert cross-entropy nats into Bits Per Byte (BPB)</b> before comparing tokenizers or models. Comparing tokenizers by raw cross-entropy or perplexity is like comparing cars in miles per tank when one holds 10 gallons and the other holds 15. <b>BPB</b> puts every model on the same miles-per-gallon unit: bits per raw UTF-8 byte. Because a denser 3.60 B/tok vocabulary packs more text per token than a 3.25 B/tok table, it can show higher per-token loss while compressing UTF-8 better. Divide nats by <code>ln(2) ≈ 0.6931</code> for bits per token, then divide by <code>bytes / token</code>: <code>BPB = (val_ce ÷ ln 2) ÷ (Bytes ÷ Tokens)</code>. Scoring <code>2.40 nats</code> at <code>3.60 B/tok</code> equals <b>0.962 BPB</b>, beating <code>2.30 nats</code> at <code>3.25 B/tok</code> (<b>1.021 BPB</b>).</p>",
                 "<p>Track the <b>generalization gap</b> (<code>val_BPB − train_BPB</code>) as paper epochs grow. From epochs 1 to 4, train and held-out BPB fall together as Dragon picks up ML terminology and tensor notation. Between epochs 5 and 12 with no replay, held-out BPB flattens while train BPB keeps sinking. Past 12–16 paper-only epochs, held-out BPB bends upward as the weights memorize verbatim lines from the 193 train papers—the repetition trap Lee et al. measured.</p>",
                 "<p>Following Wortsman et al. and OLMo 2, log three scalars next to <code>val_ce</code> so you can triage a 3 a.m. <b>loss spike</b>: pre-clip grad norm, max logit (<code>logits.abs().max()</code>), and QK-Norm scale. A brief 0.3-nat blip that snaps back in 20 steps often comes from an ugly table or hex dump and needs no fix. Rising grad norms paired with drifting <code>logsumexp(logits)</code> point to an aggressive learning rate or disabled z-loss. Reload the last clean checkpoint (<code>--resume checkpoints/dragon85/checkpoint.pt</code>), cut <code>muon_lr</code> by 25%, and verify <code>qk_norm: true</code> with <code>z_loss_weight: 1e-4</code>.</p>",
-                "<p>A decade of public <b>compute multipliers</b> (<a href=\"#ref-2403.05812\">Epoch AI</a>: ~3×/year effective gain) makes this 8 GB stack practical. The guide's 84.6M (<code>d=768</code>) and 42.6M (<code>d=512</code>) sizes match <code>open-pretrain/src/model.py</code>, while <a href=\"https://github.com/open-pretraining/open-pretrain/blob/main/scripts/dragon_train.py\"><code>scripts/dragon_train.py</code></a> ships <code>--preset dragon-8gb</code> (<b>85.71M</b>) for the 8 GB build and a 20-second <code>--preset hatchling</code> (<b>4.76M</b>) smoke test. We verified <code>scripts/dragon_train.py</code> live in a Python 3.12 virtualenv on Apple Silicon MPS using the 214-paper <code>abstracts.txt</code> (106,052 train + 11,262 val = 117,314 2K-BPE tokens). On a 200-step 4.76M Hatchling run, Hybrid Muon drove <code>val_bpb</code> from <b>3.534 → 1.919</b> in <b>23.3s</b> (~35.1k tok/s). Active MPS memory held at <b>76.5 MB</b> (<b>18.1% less</b> than AdamW's 93.4 MB), and the checkpoint weighed <b>40.2 MB</b> (<b>29.6% smaller</b> than AdamW's 57.1 MB). AdamW reached <b>1.967 BPB</b> in <b>19.3s</b> (~42.4k tok/s), leaving Hybrid Muon ahead by <b>0.048 BPB</b> at step 200 and <b>0.302 BPB</b> at step 40. On the full <b>85.71M <code>dragon-8gb</code></b> chassis (<code>L=12, d=640, GQA=10/2, V=16,384, S=1,024, ckpt=True, chunkCE=256</code>), <code>val_bpb</code> fell from <b>3.444 → 3.142</b> in 2 steps, confirming tokenizer-invariant BPB across an 8× larger vocab. Peak memory stayed at <b>1.09 GB</b> active tensors and <b>3.26 GB</b> driver memory, well below the 8.0 GB limit.</p>",
+                "<p>A decade of public <b>compute multipliers</b> (<a href=\"#ref-2403.05812\">Epoch AI</a>: ~3×/year effective gain across 2012–2023) makes this 8 GB stack practical. The guide's 84.6M (<code>d=768</code>) and 42.6M (<code>d=512</code>) sizes match <code>open-pretrain/src/model.py</code>, while <a href=\"https://github.com/open-pretraining/open-pretrain/blob/main/scripts/dragon_train.py\"><code>scripts/dragon_train.py</code></a> ships <code>--preset dragon-8gb</code> (<b>85.71M</b>) for the 8 GB build and a 20-second <code>--preset hatchling</code> (<b>4.76M</b>) smoke test. We verified <code>scripts/dragon_train.py</code> live in a Python 3.12 virtualenv on Apple Silicon MPS (default FP32 loop; pass <code>--bf16</code> on CUDA for mixed precision) using the 214-paper <code>abstracts.txt</code> (106,052 train + 11,262 val = 117,314 2K-BPE tokens). On a 200-step 4.76M Hatchling run, Hybrid Muon drove <code>val_bpb</code> from <b>3.534 → 1.919</b> in <b>23.3s</b> (~35.1k tok/s), with a <b>40.2 MB</b> checkpoint (<b>29.6% smaller</b> than AdamW's 57.1 MB) and post-step active MPS memory of <b>76.5 MB</b> vs. AdamW's 93.4 MB (note: transient forward/backward peaks are higher, and the script now samples across forward, backward, and optimizer steps). AdamW reached <b>1.967 BPB</b> in <b>19.3s</b> (~42.4k tok/s). On the full <b>85.71M <code>dragon-8gb</code></b> chassis (<code>L=12, d=640, GQA=10/2, V=16,384, S=1,024, ckpt=True, chunkCE=256</code>), <code>val_bpb</code> fell from <b>3.444 → 3.142</b> in 2 steps, confirming tokenizer-invariant BPB across an 8× larger vocab with <b>1.09 GB</b> post-step active tensors and <b>3.26 GB</b> driver memory. Full 1.69B-token Chinchilla runs were not executed here; the full-run targets in the sidebar below are illustrative projections.</p>",
             ],
             formula="BPB = (val_ce ÷ ln 2) ÷ (UTF-8 Bytes ÷ Tokens)   &nbsp;·&nbsp;   Untrained ceiling = log₂(V) ÷ (Bytes/tok)",
             aside=(
-                "Diagnostic checklist: interpreting Dragon's three signature loss curves",
+                "Diagnostic checklist: illustrative loss curves to watch for",
                 [
-                    "<b>1. Healthy WSD Dragon (Stage 1 → Stage 2):</b> <code>val_ce</code> on the 21 held-out papers drops through Stage 1. During the 10% WSD cooldown, it steps down another <b>0.10–0.22 BPB</b> as the 193 train papers join the mix at 3.27 epochs. Prompts like <i>\"Under the Chinchilla scaling law, doubling model parameters at fixed compute\"</i> produce fluent, domain-accurate text.",
-                    "<b>2. Papers-only memorizer (no Stage 1, 30+ epochs):</b> <code>train_BPB</code> sinks below <code>0.30</code> while <code>val_BPB</code> on the 21 unseen papers stalls above <code>1.35</code> and climbs. Prompts from the 193 train papers autocomplete verbatim, while prompts from the 21 val papers dissolve into citation noise.",
+                    "<b>1. Healthy WSD Dragon (Stage 1 → Stage 2, illustrative pattern):</b> <code>val_ce</code> on the 21 held-out papers drops steadily through Stage 1; during a well-tuned 10% WSD cooldown at 3.27 epochs on the 193 train papers, held-out BPB typically steps down another <b>~0.10–0.22 BPB</b> while prompts like <i>\"Under the Chinchilla scaling law, doubling model parameters at fixed compute\"</i> produce coherent domain text.",
+                    "<b>2. Papers-only memorizer (no Stage 1, 30+ epochs, illustrative pattern):</b> <code>train_BPB</code> sinks toward <code>&lt;0.30</code> while <code>val_BPB</code> on the 21 unseen papers stalls and bends upward. Prompts from the 193 train papers autocomplete verbatim, while prompts from the 21 val papers dissolve into citation noise.",
                     "<b>3. Attention or logit spike:</b> Grad norm jumps past <code>10×</code> median and stays high, pushing <code>val_ce</code> toward <code>ln(V) ≈ 9.70</code> or <code>NaN</code>. Verify <code>qk_norm=True</code>, <code>z_loss_weight=1e-4</code>, <code>clip_grad_norm_(1.0)</code>, and FP32 AdamW <code>eps=1e-8</code>.",
                     "<b>4. Run it yourself in a clean virtualenv (PyTorch MPS &amp; CUDA).</b> Flags include <code>--corpus</code>, <code>--preset</code>, <code>--optimizer</code>, <code>--steps</code>, <code>--batch-size</code>, <code>--grad-accum</code>, <code>--seq-len</code>, <code>--seed</code>, <code>--out-dir</code>, <code>--prompt</code>, <code>--dry-run</code>, and <code>--metrics-out</code>.<pre><code>uv venv dragon-venv &amp;&amp; uv pip install --python dragon-venv/bin/python torch numpy\n"
                     "dragon-venv/bin/python scripts/dragon_train.py --corpus corpus/abstracts.txt --preset hatchling --optimizer muon --steps 200\n"
@@ -544,12 +554,12 @@ guide = dict(
                 ],
             ),
             sidebar=(
-                "Held-out 21-paper benchmark checkpoints (~2.0 MB raw UTF-8)",
+                "Illustrative held-out 21-paper BPB projections (~2.0 MB UTF-8; not measured full runs)",
                 [
-                    ("Step 0 (random init, V=16k)", "<code>val_ce ≈ 9.70 nats</code> → <b>3.89 BPB</b> (uniform entropy 14 bits/tok)."),
-                    ("Hatchling 42M (20.7M smoke)", "<code>val_ce ≈ 4.30 nats</code> → <b>1.72 BPB</b> (syntax emerging; pipeline verified)."),
-                    ("Dragon 85M (end Stage 1)", "<code>val_ce ≈ 2.68 nats</code> → <b>1.07 BPB</b> (fluent STEM, no papers seen yet)."),
-                    ("Dragon 85M (post WSD Stage 2)", "<code>val_ce ≈ 2.25–2.40 nats</code> → <b>0.90–0.96 BPB</b> (domain-adapted, zero leakage)."),
+                    ("Step 0 (analytical uniform init, V=16k)", "<code>val_ce ≈ ln(16,384) = 9.70 nats</code> → <b>3.89 BPB</b> at 3.60 B/tok (exact mathematical baseline)."),
+                    ("Hatchling 42M (20.7M smoke, projected)", "<code>val_ce ~4.3 nats</code> → <b>~1.72 BPB</b> (illustrative sanity-check range; not measured at 42M)."),
+                    ("Dragon 85M (end Stage 1, projected)", "<code>val_ce ~2.7 nats</code> → <b>~1.07 BPB</b> (illustrative 1.52B-token target before paper cooldown)."),
+                    ("Dragon 85M (post WSD Stage 2, projected)", "<code>val_ce ~2.25–2.40 nats</code> → <b>~0.90–0.96 BPB</b> (illustrative full-run projection; measured runs in this repo are the 200-step Hatchling and 2-step dragon-8gb checks above)."),
                 ],
             ),
             legend=[
@@ -690,8 +700,9 @@ guide = dict(
         "2107.06499",
     ],
     verified_date="2026-12-23",
-    check="Verified 214-paper CC0 abstract counts, scaled 214-paper full-text totals, and OpenLLM parameter counts (42.61M, 84.56M, 123.88M, 254.45M). Checked 8.0 GB VRAM math, Muennighoff saturation, BPB invariance, live MPS virtualenv benchmarks, and all 23 arXiv IDs against papers.json.",
+    check="Verified 214-paper CC0 abstract counts, scaled 214-paper full-text totals, and OpenLLM parameter counts (42.61M, 84.56M, 123.88M, 254.45M). Checked 8.0 GB VRAM math, attention-inclusive 18.6h Chinchilla throughput in both hero simulator and dragon_loop lab, Muennighoff saturation, BPB invariance, checkpointed chunked CE, two-stage --stop-at / --allow-data-change resume, short live MPS smoke runs (200-step Hatchling and 2-step dragon-8gb), and all 23 arXiv IDs against papers.json. Full 1.69B-token validation scores are labeled as illustrative projections.",
     revisions=[
+        ("2026-12-23", "Verification corrections: added --stop-at 11610 and --allow-data-change to the Stage-2 WSD resume recipe; wrapped the Part 3 chunked cross-entropy example in torch.utils.checkpoint so it holds the 67 MB peak; included attention FLOPs (12·L·d·S) in the Dragon hero simulator so its 18.6h estimate matches the guide; labeled full-run held-out validation BPB figures as illustrative projections; and clarified FP32 vs. BF16 VRAM accounting and MPS memory sampling in scripts/dragon_train.py."),
         ("2026-12-23", "Updated all corpus counts, splits, quiz numbers, dragon_corpus lab presets, and live MPS benchmarks to the 214-paper catalog across 23 verified citations, and tightened prose for readability."),
     ],
 )

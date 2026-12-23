@@ -63,7 +63,7 @@ guide = dict(
                     ("adamw", "AdamW (16 B/p)"),
                     ("muon", "Muon Hybrid (~12.4 B/p)"),
                     ("lion", "Lion (12 B/p)"),
-                    ("soap", "SOAP (~17 B/p)"),
+                    ("soap", "SOAP (16+ B/p*)"),
                     ("fp8", "FP8 Moments (~10 B/p)"),
                 ],
             ),
@@ -78,7 +78,7 @@ guide = dict(
             ),
         ],
         slider=("FSDP / ZeRO-3 GPU count", 1, 64, 1, 8, " GPUs"),
-        assumptions="Decimal GB (10⁹ B). Mixed precision stores 2 B BF16 weights, 2 B BF16 grads, 4 B FP32 master weights, and moments. Muon Hybrid puts 90% of weights in 2D matrices (12 B/p) and 10% in embeddings or norms on AdamW (16 B/p). Activations and workspaces still need extra headroom.",
+        assumptions="Decimal GB (10⁹ B). Mixed precision stores 2 B BF16 weights, 2 B BF16 grads, 4 B FP32 master weights, and moments. Muon Hybrid puts 90% of weights in 2D matrices (12 B/p) and 10% in embeddings or norms on AdamW (16 B/p). *SOAP maintains shape-dependent Kronecker preconditioner and eigenbasis matrices (L, Q_L, R, Q_R) on top of Adam's 16 B/p; the simulator shows an illustrative 17 B/p large-layer/blocked reference, while unblocked two-sided layers can exceed 20 B/p. Activations and workspaces still need extra headroom.",
     ),
     parts=[
         dict(
@@ -95,7 +95,7 @@ guide = dict(
                 "<p>A billion 16-bit weights take <b>2.0 GB on disk</b>, leaving what looks like 10 GB of headroom on a 12 GB GPU until <code>optimizer.step()</code> runs. Mixed-precision <b>AdamW</b> (<a href=\"#ref-1711.05101\">Loshchilov &amp; Hutter, 2017</a>) cannot update BF16 weights in place: with only 7 mantissa bits (unit roundoff <code>2⁻⁸ ≈ 3.9 × 10⁻³</code>), small updates vanish into rounding. The trainer therefore keeps 2 B for BF16 weights, 2 B for BF16 gradients, and 4 B for FP32 master weights, plus 4 B each for <code>m</code> and <code>v</code>. Together those buffers take <b>16 bytes per parameter</b>—16.0 GB of static state on a 1B model.</p>",
                 "<p>Training weights in AdamW is like shipping a 2 kg engine bolted to 14 kg of crates, spare parts, and running logs. All 16 kg must fit on the same truck (GPU HBM) before you load a single batch of cargo (activations). Three FP32 optimizer buffers—master weights, <code>m</code>, and <code>v</code>—account for <b>12 of those 16 bytes (75%)</b>. On a 70B dense model, static AdamW state alone reaches <b>1,120 GB</b>. Staying below 80% memory utilization takes at least <b>18× 80 GB GPUs</b> before activations, KV buffers, or communication workspaces. Every byte trimmed from optimizer state buys fewer FSDP shards, larger microbatches, or less activation checkpointing.</p>",
                 "<p>Recent optimizers shrink that 16-byte footprint by dropping or replacing the second moment. <b>Lion</b> (<a href=\"#ref-2302.06675\">Chen et al., 2023</a>) removes <code>v</code> by applying the sign of blended momentum, cutting static state to <b>12 B/param</b>. <b>Muon</b> (<a href=\"#ref-2502.16982\">Liu et al., 2025</a>) replaces per-weight variance scaling on 2D matrices with spectral orthogonalization, deleting <code>v</code> on linear layers and saving <b>4 bytes per Muon weight</b>. Moving 70%–90% of weights to Muon cuts state to <b>12.4–13.2 B/param</b>. On a 70B model at 90% coverage, static memory drops from 1,120 GB to <b>868 GB</b>, freeing 4× 80 GB GPUs. <b>Scion</b> (<a href=\"#ref-2502.07529\">Pethick et al., 2025</a>) reduces memory further with norm-constrained LMO updates that keep one half-precision copy of weights and gradients.</p>",
-                "<p>Other recipes spend extra RAM for faster convergence, or pack optimizer state into 8-bit floats. <b>SOAP</b> (<a href=\"#ref-2409.11321\">Vyas et al., 2024</a>) runs Adam inside Shampoo's rotated eigenbasis, adding left and right Kronecker preconditioners <code>L, R</code> for <b>16–18 B/param</b>. <b>AdEMAMix</b> (<a href=\"#ref-2409.03137\">Pagliardini et al., 2024</a>) keeps a second, slow gradient EMA at <b>20 B/param</b>, trading 25% more RAM for far fewer tokens to target loss. In the low-precision direction, <b>FP8-LM</b> (<a href=\"#ref-2310.18313\">Peng et al., 2023</a>) quantized gradients, moments, and collectives on GPT-175B. That cut real H100 memory by <b>39%</b> and ran <b>75% faster</b> than BF16 Megatron-LM. <a href=\"#ref-2409.12517\">Fishman et al. (2024)</a> also quantized both Adam moments to FP8 (<b>~10 B/param</b>) across 2-trillion-token runs.</p>",
+                "<p>Other recipes spend extra RAM for faster convergence, or pack optimizer state into 8-bit floats. <b>SOAP</b> (<a href=\"#ref-2409.11321\">Vyas et al., 2024</a>) runs Adam inside Shampoo's rotated eigenbasis, maintaining Adam's 16 B/param state plus shape-dependent left and right Kronecker preconditioners and eigenbases (<code>L, Q<sub>L</sub>, R, Q<sub>R</sub></code>). Rather than a fixed byte-per-parameter constant, SOAP's extra memory depends on layer dimensions, block/preconditioner size, and one-sided vs. two-sided settings (often ~17–20+ B/param on large blocked layers, and higher on small or square unblocked layers). <b>AdEMAMix</b> (<a href=\"#ref-2409.03137\">Pagliardini et al., 2024</a>) keeps a second, slow gradient EMA at <b>20 B/param</b>, trading 25% more RAM for far fewer tokens to target loss. In the low-precision direction, <b>FP8-LM</b> (<a href=\"#ref-2310.18313\">Peng et al., 2023</a>) quantized gradients, moments, and collectives on GPT-175B. That cut real H100 memory by <b>39%</b> and ran <b>75% faster</b> than BF16 Megatron-LM. <a href=\"#ref-2409.12517\">Fishman et al. (2024)</a> also quantized both Adam moments to FP8 (<b>~10 B/param</b>) across 2-trillion-token runs.</p>",
                 "<p>Production hybrid recipes keep embeddings, the output head, and 1D RMSNorm gains on AdamW because those tensors act as lookup tables or elementwise scales rather than 2D linear maps. On an 8B Llama-style model with about 87% of parameters on Muon, static buffers still take <b>12.52 GB per billion weights</b>. That overflows a 12 GB card until you shard across GPUs with ZeRO/FSDP or quantize the remaining moments.</p>",
             ],
             formula="Static GB (1B FP32 state) = 4 (weights) + 4 (grads) + 4 (m) + 4 × (1 − Muon share)",
@@ -123,7 +123,7 @@ guide = dict(
                     ),
                     (
                         "SOAP (2409.11321)",
-                        "<b>~16–18 B</b> — adds Kronecker L/R eigenbasis preconditioners on top of Adam moments.",
+                        "<b>16+ B (shape-dependent)</b> — Adam's 16 B/p plus Kronecker preconditioners &amp; eigenbases (<code>L, Q_L, R, Q_R</code>), scaling with layer shape and blocking.",
                     ),
                     (
                         "AdEMAMix (2409.03137)",
@@ -606,6 +606,10 @@ guide = dict(
     verified_date="2026-12-23",
     check="Recounted BF16/FP32 static buffers, 4m / B_tok and quintic Newton-Schulz FLOP ratios, wall-clock break-even steps, Cosine (5% warmup) vs. WSD 1 − √τ cooldowns, Kimi K2 QK-Clip √(τ / S_max) against FP8 E4M3's 448 ceiling, and MuonGS O(√t) norm bounds in Python. Verified all 24 arXiv citations against papers.json.",
     revisions=[
+        (
+            "2026-12-23",
+            "Qualified SOAP's memory footprint as shape-dependent (Adam's 16 B/p plus Kronecker preconditioners and eigenbases L, Q_L, R, Q_R) rather than a fixed 16–18 B/param figure.",
+        ),
         (
             "2026-12-23",
             "Expanded to 5 Parts (adding Stability & Spectral Control for QK-Clip, trillion-token FP8 SwiGLU alignment, NVFP4 √3 noise floor, and MuonGS norm control), 4 debates, 5 practice estimates, and 24 verified arXiv citations. Fixed the 70% Cosine warmup-adjusted LR check from 20.6% to 22.7%, fixed debate card rendering format, and tightened prose for readability.",

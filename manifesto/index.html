@@ -99,9 +99,13 @@
               <a href="https://www.anthropic.com/news/expanding-safeguards-ai-research">Anthropic announced</a>
               that its next Opus model will block outside users from doing LLM pretraining work—tokenizers,
               optimizers, data, architectures, and scaling, at every model size—and hand those prompts back
-              to an older model instead. In the same post, Anthropic acknowledged it had already been
-              running an undisclosed filter that degraded answers without telling anyone. Finding out your
-              paid tool was secretly throwing the game for your own protection is a strange way to build
+              to an older model instead. The post also detailed targeted training changes first disclosed
+              with Claude Fable 5.2 to slow how quickly public models improve at LLM pretraining,
+              architectures, and kernels, explicitly distinguishing those built-in training limits from
+              request-triggered filtering—while acknowledging that an earlier June safeguard had quietly
+              weakened responses without telling users before being switched to visible fallback (calling
+              the invisible trigger “the wrong choice”). Finding out your paid tool is intentionally held
+              back on public science—after an earlier invisible downgrade—is a strange way to build
               confidence in safety research.
             </p>
             <p>
@@ -146,10 +150,11 @@
             <p>
               Look at what that reasoning puts under lock and key.
               <a href="https://arxiv.org/abs/2403.05812">Epoch AI’s audit</a> of more than 200 model
-              evaluations found that algorithmic progress cut the compute needed for a fixed score in half
-              roughly every eight months—about 3× effective compute per year. Every jump on that curve came
-              from published papers: the Transformer, AdamW, Chinchilla, FlashAttention, GQA, fine-grained
-              MoE, DCLM, FineWeb, Muon, and SuperBPE.
+              evaluations from 2012 to 2023 found that algorithmic progress cut the compute needed for a
+              fixed score in half roughly every eight months—about 3× effective compute per year. Every
+              jump on that measured curve came from published papers, including the Transformer, AdamW,
+              Chinchilla, FlashAttention, and GQA—and post-2023 public research has kept pushing the same
+              curve forward with fine-grained MoE, DCLM, FineWeb, Muon, and SuperBPE.
             </p>
             <p>
               Efficiency gains are the reason a grad student, an independent auditor, or a small team on an
@@ -269,8 +274,8 @@
                 <p>
                   <b>Open-research reply:</b> Exempting yourself is weak governance. Ten to twenty labs sit
                   within a year of the frontier, and bad actors ignore commercial API refusals. Blanket
-                  blocks at every size fall hardest on universities, auditors, and small labs, and prior
-                  undisclosed downgrades damaged trust (<a
+                  blocks at every size fall hardest on universities, auditors, and small labs, and an earlier
+                  June safeguard that quietly weakened responses without notice damaged trust (<a
                     href="https://www.interconnects.ai/p/anthropics-guardrails-against-open"
                     >Interconnects</a
                   >,

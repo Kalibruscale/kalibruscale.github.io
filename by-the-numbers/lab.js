@@ -194,7 +194,7 @@
         adamw: { nm: "AdamW", wg: 4, mast: 4, m1: 4, m2: 4, note: "2B BF16 w + 2B grad + 4B FP32 master + 4B m + 4B v." },
         muon: { nm: "Muon Hybrid", wg: 4, mast: 4, m1: 4, m2: 0.4, note: "90% 2D hidden matrices drop v; 10% emb/norms keep AdamW." },
         lion: { nm: "Lion", wg: 4, mast: 4, m1: 4, m2: 0, note: "Sign-based single momentum buffer (12 B/param)." },
-        soap: { nm: "SOAP", wg: 4, mast: 4, m1: 4, m2: 5, note: "Adam moments plus Shampoo L/R eigenbasis preconditioners (~17 B/p)." },
+        soap: { nm: "SOAP", wg: 4, mast: 4, m1: 4, m2: 5, note: "Adam moments (16 B/p) plus shape-dependent Kronecker preconditioners & eigenbases (L, Q_L, R, Q_R); bar shows an illustrative ~17 B/p large-layer/blocked figure (unblocked two-sided layers can exceed 20 B/p)." },
         fp8: { nm: "FP8 Moments", wg: 4, mast: 4, m1: 1, m2: 1, note: "Quantizes m and v to 8-bit (~10 B/param total static state)." },
       };
       const opt = OPTS[state.opt], N = Number(state.size), gpus = state.slider;
@@ -422,10 +422,10 @@
 
     "how-to-pretrain-your-dragon"(el, state) {
       const CHASSIS = {
-        hatchling42: { nm: "42M Hatchling", short: "42M", N: 42612736, muonN: 34210000, L: 12, d: 512, V: 16384 },
-        dragon85: { nm: "85M Dragon", short: "85M", N: 84562176, muonN: 71958528, L: 12, d: 768, V: 16384 },
-        elder124: { nm: "124M Elder", short: "124M", N: 123883776, muonN: 85230000, L: 12, d: 768, V: 50304 },
-        trap250: { nm: "250M OOM Trap", short: "250M", N: 254450944, muonN: 202900000, L: 18, d: 1024, V: 50304 },
+        hatchling42: { nm: "42M Hatchling", short: "42M", N: 42612736, muonN: 34209792, linearN: 42598400, L: 12, d: 512, V: 16384 },
+        dragon85: { nm: "85M Dragon", short: "85M", N: 84562176, muonN: 71958528, linearN: 84541440, L: 12, d: 768, V: 16384 },
+        elder124: { nm: "124M Elder", short: "124M", N: 123883776, muonN: 85229568, linearN: 123863040, L: 12, d: 768, V: 50304 },
+        trap250: { nm: "250M OOM Trap", short: "250M", N: 254450944, muonN: 202899456, linearN: 254410752, L: 18, d: 1024, V: 50304 },
       };
       const S = state.slider, B = 8;
       const isMuon = state.opt === "muon", isSel = state.ckpt === "sel";
@@ -437,7 +437,8 @@
         const logitsGb = (B * S * ch.V * 8) / 1e9;
         const ovhGb = 0.65;
         const peakGb = staticGb + actGb + logitsGb + ovhGb;
-        const effFlopsPerTok = 6 * ch.N * (isSel ? 1.15 : 1.0);
+        const flopsPerTok = 6 * ch.linearN + 12 * ch.L * ch.d * S;
+        const effFlopsPerTok = flopsPerTok * (isSel ? 1.15 : 1.0);
         const tokPerSec = 18e12 / effFlopsPerTok;
         const chinHrs = (20 * ch.N) / tokPerSec / 3600;
         return { ch, staticGb, actGb, logitsGb, ovhGb, peakGb, tokPerSec, chinHrs, oom: peakGb > 8.0 };
