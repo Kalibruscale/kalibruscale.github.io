@@ -73,12 +73,40 @@ asides = {
 def shell(title, desc, body, slug=""):
     prefix = "../../" if slug else "../"
     relative = "../" if slug else "./"
+    url = f"https://openpretrain.ai/by-the-numbers/{slug + '/' if slug else ''}"
+    og_type = "article" if slug else "website"
+    og_img = (
+        "https://openpretrain.ai/assets/og-dragon.png"
+        if slug == "how-to-pretrain-your-dragon"
+        else "https://openpretrain.ai/assets/og-series.png"
+    )
+    og_alt = (
+        "How to Pretrain Your Dragon — 214 open papers and an 8.0 GB VRAM ledger to pretrain an 85M Transformer from scratch."
+        if slug == "how-to-pretrain-your-dragon"
+        else f"{title} — Open Pretraining By the Numbers interactive field guides."
+    )
+    full_title = f"{title} · Open Pretraining"
     return f'''<!doctype html>
 <html lang="en"><head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
-<title>{e(title)} · Open Pretraining</title>
+<meta name="theme-color" content="#F5F6F0">
+<title>{e(full_title)}</title>
 <meta name="description" content="{e(desc)}">
-<link rel="canonical" href="https://openpretrain.ai/by-the-numbers/{slug + "/" if slug else ""}">
+<link rel="canonical" href="{url}">
+<meta property="og:type" content="{og_type}">
+<meta property="og:site_name" content="Open Pretraining">
+<meta property="og:title" content="{e(full_title)}">
+<meta property="og:description" content="{e(desc)}">
+<meta property="og:url" content="{url}">
+<meta property="og:image" content="{og_img}">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="{e(og_alt)}">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="{e(full_title)}">
+<meta name="twitter:description" content="{e(desc)}">
+<meta name="twitter:image" content="{og_img}">
+<meta name="twitter:image:alt" content="{e(og_alt)}">
 <link rel="icon" href="{prefix}assets/mark.svg">
 <link rel="stylesheet" href="{prefix}style.css"><link rel="stylesheet" href="{relative}guide.css">
 <script defer src="{relative}lab.js"></script></head>
