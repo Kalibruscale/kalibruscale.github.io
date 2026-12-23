@@ -586,7 +586,7 @@ function about() {
     terms +
     '">arXiv under CC0</a>. Each paper retains its own license on arXiv. This independent project has no affiliation with arXiv.</p>' +
     '<div class="actions"><a class="btn" href="abstracts.txt" download>Abstracts · TXT ↓</a><a class="btn" href="abstracts.jsonl" download>Abstracts · JSONL ↓</a></div>' +
-    '<h2>How to check an estimate</h2><p>Every interactive guide and calculator prints its assumptions inline. Follow the cited papers, try <a href="by-the-numbers/how-to-pretrain-your-dragon/">How to Pretrain Your Dragon</a> in 8 GB of VRAM, or inspect the <a href="' +
+    '<h2>How to check an estimate</h2><p>Every interactive guide and calculator prints its assumptions inline. Follow the cited papers, try <a href="by-the-numbers/how-to-pretrain-your-dragon/">How to Pretrain Your Dragon (LLM)</a> in 8 GB of VRAM, or inspect the <a href="' +
     repo +
     '">PyTorch trainer</a> and its <a href="' +
     repo +

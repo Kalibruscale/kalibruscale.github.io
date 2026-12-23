@@ -8,7 +8,7 @@ has been verified programmatically against open-pretrain and papers.json.
 
 guide = dict(
     slug="how-to-pretrain-your-dragon",
-    title="How to Pretrain Your Dragon",
+    title="How to Pretrain Your Dragon (LLM)",
     quick="compute",
     topic="Hands-on 8 GB build",
     hook="You have 214 open papers and a single 8.0 GB GPU, and you want to pretrain Dragon from random weights. Where does the first run crash, and how do you make the memory and data math fit?",

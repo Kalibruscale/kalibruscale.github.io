@@ -82,7 +82,7 @@ def shell(title, desc, body, slug=""):
         else "https://openpretrain.ai/assets/og-series.png"
     )
     og_alt = (
-        "How to Pretrain Your Dragon — 214 open papers and an 8.0 GB VRAM ledger to pretrain an 85M Transformer from scratch."
+        "How to Pretrain Your Dragon (LLM) — 214 open papers and an 8.0 GB VRAM ledger to pretrain an 85M Transformer from scratch."
         if slug == "how-to-pretrain-your-dragon"
         else f"{title} — Open Pretraining By the Numbers interactive field guides."
     )
@@ -363,7 +363,7 @@ def render_chapter(i, g):
     slug = g["slug"]
     title = g["title"] if "Dragon" in g["title"] else g["title"] + " by the Numbers"
     h1_html = (
-        'How to Pretrain Your <span>Dragon</span>'
+        'How to Pretrain Your <span>Dragon (LLM)</span>'
         if "Dragon" in g["title"]
         else f'{e(g["title"])} <span>by the Numbers</span>'
     )

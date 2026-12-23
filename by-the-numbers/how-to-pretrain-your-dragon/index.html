@@ -2,23 +2,23 @@
 <html lang="en"><head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="theme-color" content="#F5F6F0">
-<title>How to Pretrain Your Dragon · Open Pretraining</title>
+<title>How to Pretrain Your Dragon (LLM) · Open Pretraining</title>
 <meta name="description" content="Build and pretrain Dragon, an 85M modern Transformer, inside an 8.0 GB VRAM budget. Weigh the 214-paper corpus, train a uint16 tokenizer, account for every megabyte, run Hybrid Muon with WSD, and evaluate held-out bits per byte.">
 <link rel="canonical" href="https://openpretrain.ai/by-the-numbers/how-to-pretrain-your-dragon/">
 <meta property="og:type" content="article">
 <meta property="og:site_name" content="Open Pretraining">
-<meta property="og:title" content="How to Pretrain Your Dragon · Open Pretraining">
+<meta property="og:title" content="How to Pretrain Your Dragon (LLM) · Open Pretraining">
 <meta property="og:description" content="Build and pretrain Dragon, an 85M modern Transformer, inside an 8.0 GB VRAM budget. Weigh the 214-paper corpus, train a uint16 tokenizer, account for every megabyte, run Hybrid Muon with WSD, and evaluate held-out bits per byte.">
 <meta property="og:url" content="https://openpretrain.ai/by-the-numbers/how-to-pretrain-your-dragon/">
 <meta property="og:image" content="https://openpretrain.ai/assets/og-dragon.png">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
-<meta property="og:image:alt" content="How to Pretrain Your Dragon — 214 open papers and an 8.0 GB VRAM ledger to pretrain an 85M Transformer from scratch.">
+<meta property="og:image:alt" content="How to Pretrain Your Dragon (LLM) — 214 open papers and an 8.0 GB VRAM ledger to pretrain an 85M Transformer from scratch.">
 <meta name="twitter:card" content="summary_large_image">
-<meta name="twitter:title" content="How to Pretrain Your Dragon · Open Pretraining">
+<meta name="twitter:title" content="How to Pretrain Your Dragon (LLM) · Open Pretraining">
 <meta name="twitter:description" content="Build and pretrain Dragon, an 85M modern Transformer, inside an 8.0 GB VRAM budget. Weigh the 214-paper corpus, train a uint16 tokenizer, account for every megabyte, run Hybrid Muon with WSD, and evaluate held-out bits per byte.">
 <meta name="twitter:image" content="https://openpretrain.ai/assets/og-dragon.png">
-<meta name="twitter:image:alt" content="How to Pretrain Your Dragon — 214 open papers and an 8.0 GB VRAM ledger to pretrain an 85M Transformer from scratch.">
+<meta name="twitter:image:alt" content="How to Pretrain Your Dragon (LLM) — 214 open papers and an 8.0 GB VRAM ledger to pretrain an 85M Transformer from scratch.">
 <link rel="icon" href="../../assets/mark.svg">
 <link rel="stylesheet" href="../../style.css"><link rel="stylesheet" href="../guide.css">
 <script defer src="../lab.js"></script></head>
@@ -30,7 +30,7 @@
   <p class="series-kicker"><a href="../">← By the Numbers</a> &middot; 06 of 06 &middot; Hands-on 8 GB build</p>
   <div class="htop">
     <div>
-      <h1>How to Pretrain Your <span>Dragon</span></h1>
+      <h1>How to Pretrain Your <span>Dragon (LLM)</span></h1>
       <p class="deck">You have 214 open papers and a single 8.0 GB GPU, and you want to pretrain Dragon from random weights. Where does the first run crash, and how do you make the memory and data math fit?</p>
       <p class="deck-sub">Pretraining from scratch looks forgiving on a cluster because spare HBM hides sloppy defaults. Shrink the target to one 8.0 GB card and every oversized vocabulary table, full logit tensor, and unbudgeted micro-batch triggers an immediate out-of-memory crash. This guide builds Dragon (84.6M parameters) and Hatchling (42.6M) on open-pretrain, turning the 214-paper catalog into a concrete two-stage training plan.</p>
       <p class="deck-sub"><a href="#opening-how-to-pretrain-your-dragon">Try the opening test</a> or <a href="#hero-how-to-pretrain-your-dragon">jump straight into the 8 gb dragon builder blueprint</a>.</p>
