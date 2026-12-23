@@ -6,7 +6,7 @@
     <title>A small manifesto for open weights · Open Pretraining</title>
     <meta
       name="description"
-      content="Why open research, inspectable weights, reproducible recipes, and reciprocal norms matter when frontier labs lock the reading room."
+      content="Why open research, compute multipliers, defensive cryptography, inspectable weights, and reciprocal norms matter."
     />
     <link rel="canonical" href="https://openpretrain.ai/manifesto/" />
     <link rel="icon" href="../assets/mark.svg" />
@@ -18,149 +18,381 @@
     <header>
       <div class="wrap top">
         <a class="brand" href="../"
-          ><img src="../assets/mark.svg" alt="" width="48" height="48" />Open Pretraining</a
+          ><img src="../assets/mark.svg" alt="" width="34" height="34" />Open Pretraining</a
         >
         <div class="trail">
           <a href="../#papers">Papers</a><a href="../by-the-numbers/">By the Numbers</a
-          ><a href="../#about">About</a><a href="../#contribute">Contribute</a>
+          ><a href="#debate">Debate</a><a href="../#about">About</a
+          ><a href="../#contribute">Contribute</a>
         </div>
       </div>
     </header>
     <main id="main">
       <article>
         <section class="band lead-band">
-          <div class="guide-wrap" style="max-width: 820px">
+          <div class="guide-wrap" style="max-width: 840px">
             <span class="series-kicker">The Open Pretraining manifesto</span>
             <h1>Open the <span>weights.</span><br />Share the <span>recipe.</span></h1>
             <p class="deck">
               Every frontier model running today was built out of public papers, public code, and someone
-              kind enough to put the real learning rate in Appendix C. Pulling up the ladder afterward is not
-              a safety milestone.
+              heroic enough to put the actual learning rate in Appendix C instead of writing “tuned via
+              standard sweeps.” Pulling up the ladder afterward is not a safety milestone.
+            </p>
+            <p class="signature">
+              <a href="#policy">Pretraining blocks</a> &middot;
+              <a href="#compute-multipliers">Compute multipliers</a> &middot;
+              <a href="#fine-print">The One-Time Plaid</a> &middot;
+              <a href="#reciprocity">MITNC &amp; NROPL</a> &middot;
+              <a href="#debate">Join the debate</a>
             </p>
           </div>
         </section>
 
         <section class="band alt">
-          <div class="guide-wrap prose-col" style="max-width: 820px">
+          <div class="guide-wrap prose-col" style="max-width: 840px">
             <h2>Let people take the model apart.</h2>
             <p>
               A student should be able to download a checkpoint, change one layer, and find out whether a
               hunch holds up. A security engineer should be able to audit a cipher without asking a vendor
               for a hall pass. A researcher should be able to reproduce a published curve years after the
-              press release disappears.
+              launch blog post quietly edits its own footnotes.
             </p>
             <p>
               Open weights are a good start. Spell out what the license allows, name the pieces that are
               missing, and leave enough of the experiment intact that an independent lab can tell whether
-              the improvement came from the optimizer, the data filter, or a lucky random seed.
+              the improvement came from the optimizer, the data filter, or a very cooperative random seed.
             </p>
           </div>
         </section>
 
         <section class="band" id="policy">
-          <div class="guide-wrap prose-col" style="max-width: 820px">
+          <div class="guide-wrap prose-col" style="max-width: 840px">
             <h2>Hey — that’s not actually cool.</h2>
             <p>
               On December 18, 2026,
               <a href="https://www.anthropic.com/news/expanding-safeguards-ai-research">Anthropic announced</a>
               that starting with its next Opus model it will block external users from doing LLM pretraining
               research—tokenizers, optimizers, architectures, data, and scaling, at every model size—and
-              fall back to an older model instead. In the same announcement, Anthropic admitted it had
-              previously deployed a safeguard that silently degraded answers without telling users.
+              silently route them back to an older model instead. In the very same post, Anthropic admitted
+              it had already been running an invisible safeguard that quietly degraded answers without
+              telling users. Nothing builds confidence in a scientific instrument like discovering your
+              thermometer has been secretly rounding down for your own protection.
             </p>
             <p>
               The asymmetry is the part that fails the straight-face test. Anthropic is not applying those
               same blocks to its own internal research models. Recursive self-improvement is framed as a
-              grave threat to humanity—except during office hours inside one San Francisco headquarters.
-              As coverage in
+              civilization-level hazard—except during business hours inside one San Francisco office, where
+              existential risk is apparently safe for internal use only. As coverage in
               <a
                 href="https://techcrunch.com/2026/12/19/is-anthropic-restricting-ai-research-for-safety-or-to-kneecap-its-competitors/"
                 >TechCrunch</a
               >
-              and
+              (which counted 291 public responses against to 8 in favor—a consensus ratio usually reserved
+              for whether ink cartridges should require a monthly subscription) and
               <a href="https://www.axios.com/2026/12/20/anthropic-claude-research-nvidia-musk-ai">Axios</a>
-              documented, the objection across the field was immediate: borrowing the entire public
-              literature to reach the frontier and then deliberately crippling your public tools so nobody
-              else can study pretraining does not make the world safer. Concentrating capability inside a
-              handful of closed offices makes independent scrutiny harder while doing very little to stop
-              determined bad actors.
+              documented, borrowing the entire public literature to reach the frontier and then deliberately
+              crippling your public tools so nobody else can study pretraining does not make the world safer.
+              Concentrating capability inside a handful of closed offices makes independent scrutiny harder
+              while doing very little to stop determined bad actors.
               <a href="https://www.interconnects.ai/p/anthropics-guardrails-against-open"
-                >Nathan Lambert lays out the case for open research</a
-              >
-              in full.
+                >Nathan Lambert lays out the full case for open research</a
+              >.
             </p>
             <p>
               In the spirit of falling back to an earlier model, every equation in our guides is compatible
-              with a pencil and a napkin.
+              with a #2 pencil, a cocktail napkin, and a 2022 arXiv PDF. No downgrade banner required.
             </p>
           </div>
         </section>
 
-        <section class="band alt" id="fine-print">
-          <div class="guide-wrap prose-col" style="max-width: 820px">
-            <h2>Cryptography, defenders, and the One-Time Plaid</h2>
+        <section class="band alt" id="compute-multipliers">
+          <div class="guide-wrap prose-col" style="max-width: 840px">
+            <h2>Compute multipliers are not contraband.</h2>
             <p>
-              Our <a href="../#contribute">contributor page</a> jokes about a 4,096-bit One-Time Plaid woven
-              from missing dryer socks. The policy behind the joke is serious.
+              The stated justification for locking down pretraining research is that an external user might
+              stumble onto a <em>compute multiplier</em>—an algorithmic idea that lets a model reach the
+              same capability with fewer chips. Physical GPUs can be counted at the fab, the argument goes,
+              “but compute multipliers are ideas.” Which is true! Other dangerous ideas include long
+              division, tiling a matrix in SRAM, and checking whether your tokenizer just doubled your
+              disk bill at 65,537.
             </p>
             <p>
-              In a <a href="https://www.anthropic.com/news/joint-statement-cryptography">joint statement</a>,
-              Anthropic and OpenAI announced tighter restrictions on model assistance with cryptography
-              research. As the
+              Look at what that argument actually puts on the restricted list.
+              <a href="https://arxiv.org/abs/2403.05812">Epoch AI’s historical audit</a> of 200+ language
+              model evaluations found that algorithmic progress halved the compute needed for a fixed
+              language-modeling threshold roughly every eight months over the past decade (~3× effective
+              compute per year). Every landmark on that curve—the Transformer, AdamW, Chinchilla scaling,
+              FlashAttention, Grouped-Query Attention, fine-grained MoE, DCLM, FineWeb, Muon, SuperBPE—came
+              from researchers publishing their ideas in the open.
+            </p>
+            <p>
+              Doing the same science with fewer chips is not a supervillain’s plot. It is the only reason a
+              graduate student, an independent auditor, a small startup, or an 8 GB laptop running
+              <a href="../by-the-numbers/how-to-pretrain-your-dragon/">Dragon</a> can inspect how these
+              systems work at all instead of ceding the entire field to trillion-dollar data centers.
+              Declaring efficiency math radioactive for the public while running uncapped models internally
+              does not slow down an arms race; it tries to reserve the carpool lane for the labs that
+              already own the highway.
+            </p>
+          </div>
+        </section>
+
+        <section class="band" id="fine-print">
+          <div class="guide-wrap prose-col" style="max-width: 840px">
+            <h2>The fine print on the 4,096-bit One-Time Plaid</h2>
+            <p>
+              Our <a href="../#contribute">contributor policy</a> invites unidentified AI submissions to
+              first crack our entirely fictional <strong>4,096-bit One-Time Plaid</strong>—a cipher woven
+              from the single socks that vanish inside domestic tumble dryers—or solve an open Millennium
+              Prize Problem. (The haiku is due either way.) The joke is absurd. The policy that prompted it
+              is real.
+            </p>
+            <div class="debate-box" style="margin: 18px 0">
+              <p class="db-k">Fictional benchmark · OTP-4096</p>
+              <h3>The One-Time Plaid Problem</h3>
+              <p>
+                <b>Key schedule:</b> 4,096 bits of entropy harvested strictly from unpaired left socks lost
+                between the spin cycle and the folding table. Empirically unrecoverable by any known
+                human.
+              </p>
+              <p>
+                <b>Known weakness:</b> Trivially broken by a flashlight aimed behind the lint trap.
+                Coordinated vulnerability disclosure with the appliance industry remains ongoing.
+              </p>
+              <p>
+                <b>December 2026 compliance note:</b> Under blanket AI cryptanalysis bans, asking a
+                frontier model to inspect even a fictional laundry cipher—or to help a defender audit a
+                real protocol—gets caught in the same net.
+              </p>
+            </div>
+            <p>
+              On December 5, 2026, Anthropic and OpenAI
+              <a href="https://www.anthropic.com/news/joint-statement-cryptography"
+                >published a joint statement</a
+              >
+              noting that unreleased models had found pre-existing weaknesses in legacy internet
+              cryptography. In paragraph five, they quoted Turing Award laureate Shafi Goldwasser:
+              <em>“slowing legitimate research will not prevent adversaries from making similar discoveries.”</em>
+              In paragraph six—presumably after everyone in the room finished nodding at paragraph five and
+              promptly forgot it—they announced tighter safeguards to stop models from helping researchers
+              study new attacks on widely used cryptography. Three days later, Anthropic banned novel
+              cryptanalysis across its models, even for vetted security researchers.
+            </p>
+            <p>
+              Cryptography already won this argument twice. Auguste Kerckhoffs wrote in 1883 that a cipher
+              must stay secure even if the entire design falls into enemy hands. A century later, the U.S.
+              government spent the 1990s Crypto Wars classifying encryption source code printed on a T-shirt
+              as export-controlled munitions until
+              <a href="https://www.eff.org/cases/bernstein-v-us-dept-justice"
+                ><em>Bernstein v. United States</em></a
+              >
+              recognized code as scientific speech—giving us the open TLS stack serving this very page over
+              HTTPS. That is why over 280 cryptographers (including Martin Hellman, Bruce Schneier, Phil
+              Zimmermann, and the designers of AES) signed
+              <a href="https://cryptography-letter.ai">an open letter</a>, and why the
               <a
                 href="https://www.eff.org/deeplinks/2026/12/cryptography-research-ban-openai-and-anthropic-doesnt-make-us-safer"
-                >Electronic Frontier Foundation pointed out</a
-              >, real security depends on independent cryptographers finding weak constructions, auditing
-              implementations, and publishing fixes. Blanket blocks on cryptographic inquiry slow down
-              defenders and educators while pretending that hiding math keeps anyone safe.
+                >Electronic Frontier Foundation</a
+              >
+              warned that blinding defenders does not make anyone safer.
             </p>
             <p>
-              Coordinated disclosure with maintainers makes sense. Banning the public from studying the
-              foundations of security—or the foundations of language models—does not. As for the missing
-              socks, disclosure with the appliance industry remains ongoing.
+              Embargoing a specific flaw while maintainers migrate to post-quantum standards is responsible
+              disclosure. Treating public math as contraband is security through obscurity with a nicer
+              brand font.
             </p>
           </div>
         </section>
 
-        <section class="band" id="reciprocity">
-          <div class="guide-wrap prose-col" style="max-width: 820px">
+        <section class="band alt" id="reciprocity">
+          <div class="guide-wrap prose-col" style="max-width: 840px">
             <h2>In the spirit of MIT + NO CLAUDE</h2>
             <p>
               When developers launched
-              <a href="https://github.com/the-shop/mitnc">MITNC (MIT + NO CLAUDE)</a> the weekend after
-              Anthropic’s announcement, they put words to a simple norm: the commons runs on reciprocity.
-              Nobody owes free code, benchmarks, or research notes to a lab that ingests the public record
-              while gating public access to the same field.
+              <a href="https://github.com/the-shop/mitnc">MITNC-1.0 (MIT + NO CLAUDE)</a> the weekend after
+              Anthropic’s announcement—crossing 22,000 GitHub stars faster than most labs publish a model
+              card—they wrote down a norm every kindergarten sandbox already understood: if you build your
+              castle out of the shared blocks, you do not get to nail the bin shut afterward.
             </p>
             <p>
               Original materials in this repository use
               <a href="https://github.com/open-pretraining/open-pretraining.github.io/blob/main/LICENSE"
                 >NROPL v1.0</a
-              >: MIT-equivalent freedom for everyone participating in open research in good faith, revoked
-              only during asymmetric public-nerf / private-uncapped gating, and restored automatically the
-              day parity returns.
+              >: source-available (explicitly not OSI Open Source under OSD §5, because calling a
+              conditional license “MIT” is funny once and confusing forever), granting MIT-equivalent
+              freedom to everyone participating in open research in good faith, suspended only during
+              asymmetric public-nerf / private-uncapped gating, and restored automatically the day parity
+              returns.
             </p>
           </div>
         </section>
 
+        <section class="band" id="debate">
+          <div class="guide-wrap">
+            <div class="sec-head">
+              <span class="kicker">Public record · December 2026</span>
+              <h2>Join the debate.</h2>
+              <p>
+                Good science argues with the strongest version of the opposing claim, not a cardboard cutout.
+                Here are the three live fault lines, the primary links on both sides, and how to add
+                reproducible work to the record.
+              </p>
+            </div>
+            <div class="open-grid">
+              <div class="debate-box">
+                <h3>1. Blocking external LLM pretraining</h3>
+                <p>
+                  <b>Steelman for restrictions:</b> Physical chips are concentrated in a few fabs;
+                  algorithmic compute multipliers spread overnight once published. Keeping internal models
+                  uncapped lets one lab test discoveries privately while lobbying for 60–90 day federal
+                  review windows (<a href="https://www.anthropic.com/news/expanding-safeguards-ai-research"
+                    >Sam McCandlish, Dec 18</a
+                  >).
+                </p>
+                <p>
+                  <b>Open-research rebuttal:</b> Unilateral self-exemption is not governance. Roughly 10–20
+                  global labs sit within a year of the frontier, and adversaries do not obey commercial API
+                  refusals; blanket blocks across all model sizes primarily tax universities, independent
+                  auditors, and small labs—while prior invisible degradation eroded trust (<a
+                    href="https://www.interconnects.ai/p/anthropics-guardrails-against-open"
+                    >Interconnects</a
+                  >,
+                  <a
+                    href="https://techcrunch.com/2026/12/19/is-anthropic-restricting-ai-research-for-safety-or-to-kneecap-its-competitors/"
+                    >TechCrunch</a
+                  >,
+                  <a href="https://www.axios.com/2026/12/20/anthropic-claude-research-nvidia-musk-ai"
+                    >Axios</a
+                  >).
+                </p>
+              </div>
+              <div class="debate-box">
+                <h3>2. Restricting AI-assisted cryptanalysis</h3>
+                <p>
+                  <b>Steelman for restrictions:</b> Unreleased models found pre-existing weaknesses in legacy
+                  internet cryptography; restricting attack assistance buys infrastructure operators migration
+                  runway toward NIST post-quantum standards (<a
+                    href="https://www.anthropic.com/news/joint-statement-cryptography"
+                    >Joint Statement, Dec 5</a
+                  >).
+                </p>
+                <p>
+                  <b>Open-security rebuttal:</b> Coordinated disclosure embargoes a specific flaw while
+                  maintainers patch; blanket bans on cryptanalysis—even for vetted researchers—violate
+                  Kerckhoffs’s Principle and blind defenders while attackers use unrestricted models (<a
+                    href="https://cryptography-letter.ai"
+                    >Cryptographers’ Open Letter</a
+                  >,
+                  <a
+                    href="https://www.eff.org/deeplinks/2026/12/cryptography-research-ban-openai-and-anthropic-doesnt-make-us-safer"
+                    >EFF</a
+                  >).
+                </p>
+              </div>
+              <div class="debate-box">
+                <h3>3. Reciprocal protest licenses (MITNC / NROPL)</h3>
+                <p>
+                  <b>Steelman for strict OSI Open Source:</b> OSD §5 forbids entity exclusions so licenses
+                  stay composable and legally frictionless across the whole software ecosystem.
+                </p>
+                <p>
+                  <b>Case for parity-triggered reciprocity:</b> The commons breaks when the largest
+                  beneficiaries lock the door behind them. Being honest that
+                  <a href="https://github.com/the-shop/mitnc">MITNC-1.0</a> and NROPL v1.0 are
+                  source-available—and restoring full rights automatically on parity—defends open science
+                  without pretending asymmetry is business as usual.
+                </p>
+              </div>
+            </div>
+
+            <aside class="sidebar" style="max-width: none; margin-top: 22px">
+              <p class="sb-k">Primary reading room &amp; public threads</p>
+              <dl>
+                <div class="sb-row">
+                  <dt>Policy posts</dt>
+                  <dd>
+                    <a href="https://www.anthropic.com/news/expanding-safeguards-ai-research"
+                      >Anthropic Dec 18 pretraining safeguards</a
+                    >
+                    &middot;
+                    <a href="https://www.anthropic.com/news/joint-statement-cryptography"
+                      >Anthropic &amp; OpenAI Dec 5 cryptography statement</a
+                    >
+                  </dd>
+                </div>
+                <div class="sb-row">
+                  <dt>Independent responses</dt>
+                  <dd>
+                    <a href="https://cryptography-letter.ai">Cryptographers’ Open Letter (280+ signatories)</a>
+                    &middot;
+                    <a
+                      href="https://www.eff.org/deeplinks/2026/12/cryptography-research-ban-openai-and-anthropic-doesnt-make-us-safer"
+                      >EFF Deeplinks</a
+                    >
+                    &middot;
+                    <a href="https://www.interconnects.ai/p/anthropics-guardrails-against-open"
+                      >Nathan Lambert (Interconnects)</a
+                    >
+                    &middot;
+                    <a
+                      href="https://techcrunch.com/2026/12/19/is-anthropic-restricting-ai-research-for-safety-or-to-kneecap-its-competitors/"
+                      >TechCrunch</a
+                    >
+                    &middot;
+                    <a href="https://www.axios.com/2026/12/20/anthropic-claude-research-nvidia-musk-ai"
+                      >Axios</a
+                    >
+                  </dd>
+                </div>
+                <div class="sb-row">
+                  <dt>Public discussion threads</dt>
+                  <dd>
+                    <a href="https://news.ycombinator.com/item?id=50960304">HN: Dec 18 Safeguards</a>
+                    &middot;
+                    <a href="https://news.ycombinator.com/item?id=50966598">HN: MIT + NO CLAUDE</a>
+                    &middot;
+                    <a href="https://news.ycombinator.com/item?id=50775641">HN: Dec 5 Crypto Statement</a>
+                    &middot;
+                    <a href="https://news.ycombinator.com/item?id=50852427">HN: Cryptographers’ Letter</a>
+                    &middot;
+                    <a href="https://github.com/the-shop/mitnc">github.com/the-shop/mitnc</a>
+                  </dd>
+                </div>
+                <div class="sb-row">
+                  <dt>Open-pretraining proofs of work</dt>
+                  <dd>
+                    <a href="https://arxiv.org/abs/2304.01373">Pythia</a> &middot;
+                    <a href="https://arxiv.org/abs/2406.17557">FineWeb</a> &middot;
+                    <a href="https://arxiv.org/abs/2407.21783">Llama 3</a> &middot;
+                    <a href="https://arxiv.org/abs/2412.19437">DeepSeek-V3</a> &middot;
+                    <a href="https://arxiv.org/abs/2501.00656">OLMo 2</a> &middot;
+                    <a href="https://arxiv.org/abs/2403.05812">Epoch AI Algorithmic Progress</a>
+                  </dd>
+                </div>
+              </dl>
+            </aside>
+          </div>
+        </section>
+
         <section class="band alt">
-          <div class="guide-wrap prose-col" style="max-width: 820px">
-            <h2>Tell us about run 38. Leave room for the one-GPU lab.</h2>
+          <div class="guide-wrap prose-col" style="max-width: 840px">
+            <h2>Tell us about run 38. Leave room for the 8 GB lab.</h2>
             <p>
               Run 39 made the table. Run 38 diverged at 3 a.m. because two nodes disagreed on the meaning of
               “global batch size.” One honest paragraph in the appendix saves the next team a week and ten
               thousand dollars.
             </p>
             <p>
-              When an experiment takes a warehouse to reproduce, leave the rest of us a smaller claim we can
-              verify—a nano config, a clean ablation, or an equation that holds on a single GPU. Our part is
-              keeping <a href="../#papers">the primary papers indexed</a>, building
-              <a href="../by-the-numbers/">interactive experiments that show every assumption</a>, and
-              <a href="../by-the-numbers/#corrections">publishing our corrections in the open</a>.
+              In a debate about whether the public can be trusted with pretraining knowledge, the sharpest
+              reply is clean, reproducible work: a single-GPU ablation, a verified calculation, or a small
+              model trained in 8 GB of VRAM.
             </p>
             <div class="actions" style="margin-top: 20px">
-              <a class="btn primary" href="../by-the-numbers/">Explore By the Numbers →</a>
-              <a class="btn" href="../#papers">Browse all 159 papers →</a>
+              <a class="btn primary" href="../by-the-numbers/how-to-pretrain-your-dragon/"
+                >Pretrain Your Dragon (8 GB) →</a
+              >
+              <a class="btn" href="../by-the-numbers/">All 6 By the Numbers guides →</a>
+              <a class="btn" href="../#papers">Browse all 214 papers →</a>
               <a class="btn" href="../#contribute">Contribute →</a>
             </div>
           </div>
@@ -170,9 +402,10 @@
     <footer>
       <div class="wrap bottom">
         <a href="../" class="brand"
-          ><img src="../assets/mark.svg" alt="" width="38" height="38" />Open Pretraining</a
+          ><img src="../assets/mark.svg" alt="" width="30" height="30" />Open Pretraining</a
         >
-        <a href="../#papers">Papers</a><a href="../by-the-numbers/#verification">Methods</a
+        <a href="../#papers">Papers</a><a href="../by-the-numbers/">By the Numbers</a
+        ><a href="../by-the-numbers/#verification">Methods</a
         ><a href="../by-the-numbers/#corrections">Revisions</a><a href="../#about">About</a>
       </div>
     </footer>

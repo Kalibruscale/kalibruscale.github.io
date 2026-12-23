@@ -2,9 +2,9 @@
 
 [Website](https://openpretrain.ai) · [Research repository](https://github.com/open-pretraining/open-pretrain) · [Contribute](CONTRIBUTING.md)
 
-A searchable literature library, five practical field guides, and interactive calculators for language model training. GitHub Pages serves the static site from the root of `main`.
+A searchable 214-paper literature library, six interactive field guides, and calculators for language model training. GitHub Pages serves the static site from the root of `main`.
 
-Read [By the Numbers](https://openpretrain.ai/by-the-numbers/), [our manifesto](https://openpretrain.ai/manifesto/), the [verification notes](https://openpretrain.ai/by-the-numbers/#verification), and [public revisions](CHANGELOG.md).
+Read [By the Numbers](https://openpretrain.ai/by-the-numbers/) (including [*How to Pretrain Your Dragon*](https://openpretrain.ai/by-the-numbers/how-to-pretrain-your-dragon/)), [the manifesto](https://openpretrain.ai/manifesto/), the [verification notes](https://openpretrain.ai/by-the-numbers/#verification), and [public revisions](CHANGELOG.md).
 
 ## Run locally
 
@@ -30,4 +30,4 @@ Original site materials use [NROPL v1.0](LICENSE). Manrope is distributed under 
 
 Test search, calculators, corpus downloads, and responsive layouts with local Chrome and `uv run --no-project --with playwright python scripts/check_site.py` while the server runs.
 
-Run `uv run --no-project --with playwright python scripts/check_series.py` to test all 20 SVG labs, 5 blueprint simulators, 5 opening micro-labs, quizzes, and page layouts. Both scripts accept a preview base URL as their first argument.
+Run `uv run --no-project --with playwright python scripts/check_series.py` to test all 30 SVG labs, 6 blueprint simulators, 6 opening micro-labs, quizzes, and page layouts. Both scripts accept a preview base URL as their first argument.

@@ -1,6 +1,6 @@
 """Exercise the published HTML and independently check default and preset results."""
 
-from math import isclose
+from math import exp, isclose, log, sqrt
 import sys
 from playwright.sync_api import sync_playwright
 
@@ -13,32 +13,67 @@ def _anatomy_active(d, L):
     return (tied * vocab * d + L * 10.5 * d * d) / 1e9
 
 
+def _testtime_cents(R, K):
+    B, Lp, to = 32, 1000, 200 + R
+    Wg, kvB, bw, rate = 16, 131072, 3350, 2.5
+    hbm_gb = K * to * (Wg / B + ((Lp + 0.5 * to) * kvB) / 1e9)
+    return (hbm_gb / bw / 3600) * rate * 100
+
+
+def _dragon_vocab_emb_share(V, d, tied=True):
+    backbone = 122 * d * d + 25 * d
+    emb = (1 if tied else 2) * V * d
+    return (100 * emb) / (backbone + emb)
+
+
+def _dragon_vram_peak(B, S, vK, muon=True, ckpt=True, chunk_ce=True):
+    V, L, d = vK * 1024, 12, 768
+    muonN, normsN, embN = 71958528, 20736, V * d
+    adamN = embN + normsN
+    static_gb = (muonN * 12 + adamN * 16) / 1e9 if muon else ((muonN + adamN) * 16) / 1e9
+    act_gb = (L * B * S * d * 2 + 34 * B * S * d) / 1e9 if ckpt else (L * 34 * B * S * d) / 1e9
+    logit_rows = min(B * S, 512) if chunk_ce else B * S
+    logits_gb = (logit_rows * V * 8) / 1e9
+    return static_gb + act_gb + logits_gb + 0.65
+
+
 expected = {
     # Pretraining
     "budget": (20.0, 10.0),
     "deadline": (120e18 / 400e12 / 3600, 120e18 / 400e12 / 3600 / 6.4),
     "repeat": (4.0, 8.0),
     "anatomy": (_anatomy_active(4096, 32), _anatomy_active(7168, 60)),
+    "precision": (8.0 * (1 - exp(-16 / 2.0)), 16.0 * (1 - exp(-8 / 2.0))),
     # Optimizers
     "buffers": (16.0, 13.2),
     "batch": (1024.0, 128.0),
     "race": (108.0, 96.0),
     "schedules": (100.0, 100.0),
+    "stability": (sqrt(100.0 / 180.0), sqrt(100.0 / 360.0)),
     # Tokenizers
     "pieces": (10.0, 3.0),
     "width": (2.0, 4.0),
     "table": (38.4, 76.8),
     "patches": (10.0, 6.0),
+    "fertility": (1.0, 4.2),
     # Attention & Kernels
     "pairs": (float(sum(range(17))), float(sum(range(33)))),
     "cache": (4.0, 1.0),
     "window": (65 * 1024.0, 185 * 1024.0),
     "kernels": ((16 * 1024 * 128000 * 8) / 1e9, (32 * 1024 * 256000 * 8) / 1e9),
+    "roofline": (3.35, 214.4),
     # Post-training & Personal LLMs
     "rollouts": (262144.0, 524288.0),
     "odds": (25.0, (1 - 0.75**8) * 100),
     "adapter": (131072.0, 524288.0),
     "personal": (None, None),  # checked for monotonicity & non-NaN below
+    "testtime": (_testtime_cents(1800, 1), _testtime_cents(15800, 1)),
+    # How to Pretrain Your Dragon
+    "dragon_corpus": ((20 * 85.0) / (4.26 + 1500.0), (20 * 45.0) / 0.06),
+    "dragon_vocab": (_dragon_vocab_emb_share(16384, 768), _dragon_vocab_emb_share(128000, 768)),
+    "dragon_vram": (_dragon_vram_peak(4, 1024, 16), _dragon_vram_peak(16, 2048, 56)),
+    "dragon_loop": (float(4 * 16 * 1024), float(2 * 64 * 1024)),
+    "dragon_eval": ((2.4 / log(2)) / 3.6, (2.3 / log(2)) / 3.25),
 }
 
 with sync_playwright() as pw:
@@ -50,7 +85,7 @@ with sync_playwright() as pw:
     page.goto(base)
     page.click('nav a[href="by-the-numbers/"]')
     urls = page.locator("a.chapter").evaluate_all("links=>links.map(a=>a.href)")
-    assert len(urls) == 5, urls
+    assert len(urls) == 6, urls
     for width in (1280, 820, 390, 320):
         seen = set()
         page.set_viewport_size({"width": width, "height": 850})
@@ -69,8 +104,9 @@ with sync_playwright() as pw:
             if url not in urls:
                 continue
             assert "build and verify" in page.inner_text("#verified")
-            assert page.locator("#sources li").count() >= 10, url
-            assert page.locator(".question").count() == 3, url
+            assert page.locator("#sources li").count() >= 14, url
+            assert page.locator(".question").count() >= 3, url
+            assert page.locator(".debate-box").count() >= 3, url
             assert page.locator(".tl li").count() >= 5, url
             assert page.locator(".open-card").count() >= 4, url
 
@@ -105,6 +141,10 @@ with sync_playwright() as pw:
                     assert isclose(v1, trial, rel_tol=1e-4), (key, v1, trial)
                 else:
                     assert v1 > v0, (key, v0, v1)
+                for toggle in lab.locator("[data-toggle]").all():
+                    toggle.click()
+                    txt = lab.inner_text()
+                    assert "NaN" not in txt and "Infinity" not in txt, (key, "toggle")
                 for field in lab.locator('input[type="range"]').all():
                     for bound in ("min", "max"):
                         field.fill(field.get_attribute(bound))
@@ -131,7 +171,7 @@ with sync_playwright() as pw:
         assert seen == set(expected), (seen, set(expected))
         assert not errors, errors
         print(
-            "All 20 SVG labs, 5 heroes, 5 opening micro-labs, credits, quizzes, layout & anchors passed at",
+            "All 30 SVG labs, 6 heroes, 6 opening micro-labs, debates, quizzes, layout & anchors passed at",
             width,
             flush=True,
         )
