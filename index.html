@@ -1,174 +1,124 @@
-<!doctype html>
+<!DOCTYPE html>
 <html lang="en">
-  <head>
-    <meta charset="utf-8" />
-    <meta name="viewport" content="width=device-width,initial-scale=1" />
-    <meta name="theme-color" content="#F5F6F0" />
-    <meta
-      name="description"
-      content="A curated library of research papers, guides, and other such contraband for training language models from scratch."
-    />
-    <title>Open Pretraining — Language model research and tools</title>
-    <link rel="canonical" href="https://openpretrain.ai/" />
-    <meta property="og:type" content="website" />
-    <meta property="og:site_name" content="Open Pretraining" />
-    <meta property="og:title" content="Open Pretraining — Language model research and tools" />
-    <meta
-      property="og:description"
-      content="A curated library of research papers, guides, and other such contraband for training language models from scratch."
-    />
-    <meta property="og:url" content="https://openpretrain.ai/" />
-    <meta property="og:image" content="https://openpretrain.ai/assets/og-home.png" />
-    <meta property="og:image:width" content="1200" />
-    <meta property="og:image:height" content="630" />
-    <meta
-      property="og:image:alt"
-      content="Open Pretraining — 214 primary papers, 6 interactive guides, and 30 SVG labs for training language models from scratch."
-    />
-    <meta name="twitter:card" content="summary_large_image" />
-    <meta name="twitter:title" content="Open Pretraining — Language model research and tools" />
-    <meta
-      name="twitter:description"
-      content="A curated library of research papers, guides, and other such contraband for training language models from scratch."
-    />
-    <meta name="twitter:image" content="https://openpretrain.ai/assets/og-home.png" />
-    <meta
-      name="twitter:image:alt"
-      content="Open Pretraining — 214 primary papers, 6 interactive guides, and 30 SVG labs for training language models from scratch."
-    />
-    <link rel="icon" href="assets/mark.svg" />
-    <link rel="preload" as="font" type="font/woff2" href="assets/manrope.woff2" crossorigin />
-    <link rel="stylesheet" href="style.css" />
-    <script defer src="terrain.js"></script>
-    <script defer src="content.js"></script>
-    <script defer src="app.js"></script>
-  </head>
-  <body>
-    <a class="skip" href="#main">Skip to content</a>
-    <header>
-      <div class="wrap top">
-        <a class="brand" href="./"
-          ><img src="assets/mark.svg" width="48" height="48" alt="" />Open Pretraining</a
-        >
-        <nav id="nav" aria-label="Main">
-          <a href="#papers">Papers</a><a href="guides/">Guides</a
-          ><a href="#calculators">Calculators</a><a href="manifesto/">Manifesto</a
-          ><a href="#contribute">Contribute</a>
-        </nav>
-        <a class="github" aria-label="Open Pretraining on GitHub" href="https://github.com/open-pretraining">
-          <svg viewBox="0 0 24 24" width="19" height="19" fill="currentColor" aria-hidden="true">
-            <path
-              d="M12 .5a12 12 0 0 0-3.8 23.38c.6.11.82-.26.82-.58v-2.23c-3.34.73-4.04-1.42-4.04-1.42-.55-1.39-1.34-1.76-1.34-1.76-1.09-.75.08-.74.08-.74 1.21.09 1.85 1.24 1.85 1.24 1.07 1.84 2.81 1.31 3.49 1 .11-.78.42-1.31.76-1.61-2.67-.3-5.47-1.33-5.47-5.93 0-1.31.47-2.38 1.24-3.22-.12-.3-.54-1.52.12-3.18 0 0 1.01-.32 3.3 1.23a11.5 11.5 0 0 1 6.01 0c2.29-1.55 3.3-1.23 3.3-1.23.66 1.66.24 2.88.12 3.18a4.62 4.62 0 0 1 1.24 3.22c0 4.61-2.81 5.62-5.48 5.92.43.38.82 1.11.82 2.24v3.29c0 .32.22.7.83.58A12 12 0 0 0 12 .5Z"
-            />
-          </svg>
-          GitHub <span data-icon="out"></span>
-        </a>
-        <button
-          class="hamburger"
-          aria-controls="nav"
-          aria-expanded="false"
-          aria-label="Toggle navigation"
-          data-icon="menu"
-        ></button>
-      </div>
-    </header>
-    <main id="main">
-      <section id="hero">
-        <canvas aria-hidden="true" id="landscape"></canvas>
-        <div class="wrap">
-          <h1>Open<br /><span>Pretraining</span></h1>
-          <p>
-            A curated library of research papers, guides, and other such contraband for training language
-            models from scratch.
-          </p>
-          <div class="actions">
-            <a class="btn primary" href="#papers">Explore papers <span data-icon="down"></span></a>
-            <a class="btn" href="guides/"><span data-icon="book"></span> Explore guides</a>
-          </div>
-        </div>
-      </section>
-      <section class="wrap library" id="papers">
-        <div class="controls">
-          <h2>Research papers <span id="count"></span></h2>
-          <label class="search"
-            ><span data-icon="search"></span
-            ><input
-              type="search"
-              autocomplete="off"
-              id="query"
-              aria-label="Search by title, author, abstract or arXiv number"
-              placeholder="Search papers…"
-            /><kbd>/</kbd></label
-          >
-          <label class="select"
-            ><span data-icon="filter"></span
-            ><select aria-label="Filter by topic" id="topic">
-              <option value="">All topics</option></select
-            ><span data-icon="chevron"></span
-          ></label>
-          <label class="select"
-            ><span data-icon="sort"></span
-            ><select aria-label="Sort by" id="sort">
-              <option value="">Curated</option>
-              <option value="new">Newest</option>
-              <option value="old">Oldest</option>
-              <option value="az">Title A–Z</option></select
-            ><span data-icon="chevron"></span
-          ></label>
-        </div>
-        <p id="summary" class="sr" role="status"></p>
-        <div id="results"><p>Loading papers…</p></div>
-        <div id="pages"></div>
-        <section class="thanks">
-          <h2>Open research built the frontier.</h2>
-          <p>
-            Every scaling law, optimizer, kernel, and recipe here exists because researchers published
-            their methods, derivations, and empirical results in public. Borrowing every book in the reading room and locking the
-            door behind you leaves the field worse off.
-          </p>
-          <p>
-            <a href="#about">Why this library exists →</a> ·
-            <a href="manifesto/">Read the manifesto →</a>
-          </p>
-        </section>
-        <p class="margin-note">
-          For <a href="manifesto/#policy">pretraining questions</a>, our fallback is an earlier paper. Try
-          sorting by oldest.
-        </p>
-        <div class="downloads">
-          <div>
-            <h3>Abstract corpus</h3>
-            <p>
-              Titles, authors, dates, links, and abstracts from
-              <a href="https://info.arxiv.org/help/api/tou.html">arXiv</a> under CC0. Full papers remain on
-              arXiv.
-            </p>
-          </div>
-          <div class="actions">
-            <a class="btn" href="abstracts.txt" download><span data-icon="download"></span> TXT</a
-            ><a class="btn" href="abstracts.jsonl" download><span data-icon="download"></span> JSONL</a>
-          </div>
-        </div>
-      </section>
-      <section id="page" class="wrap" hidden></section>
-      <noscript
-        ><a href="https://github.com/open-pretraining/open-pretrain/blob/main/CATALOG.md"
-          >Browse the complete catalog on GitHub without JavaScript.</a
-        ></noscript
-      >
-    </main>
-    <dialog id="paper" aria-labelledby="paperTitle"></dialog>
-    <footer>
-      <div class="wrap bottom">
-        <a class="brand" href="./"
-          ><img src="assets/mark.svg" alt="" width="38" height="38" />Open Pretraining</a
-        >
-        <a href="guides/">Guides</a><a href="guides/#corrections">Revisions</a
-        ><a href="sitemap/">Site map</a><a href="#contribute">Contribute</a
-        ><a href="#about">About &amp; sources</a
-        ><a href="https://github.com/open-pretraining/open-pretrain">Research repo ↗</a
-        ><a href="https://tryardent.com">By Ardent ↗</a>
-      </div>
-    </footer>
-  </body>
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Mafia: Old Country Save Editor 2026 — Edit Money, Health &amp; Items Offline</title>
+<meta name="description" content="Mafia: Old Country Save Editor 2026 is a safe, offline PC utility that lets you edit money, health, items, and progression in your single-player save file. No injection, no memory modification, no internet connection required.">
+<meta name="keywords" content="game-tools, mafia-2026, mafia-old-country, mafia-save-editor, modding, offline-tool, save-editor, savegame-editor, single-player, windows-tool">
+<meta name="robots" content="index, follow">
+<meta name="author" content="mafia-old-country-save-editor">
+<link rel="canonical" href="https://github.com/Kalibruscale/mafia-old-country-save-editor">
+<meta property="og:type" content="website">
+<meta property="og:title" content="Mafia: Old Country Save Editor 2026 — Edit Money, Health &amp; Items Offline">
+<meta property="og:description" content="A safe, offline save editor for Mafia: Old Country. Change money, health, items, and progression on your own PC. No injection and no memory modification.">
+<meta property="og:url" content="https://github.com/Kalibruscale/mafia-old-country-save-editor/releases">
+<meta property="og:site_name" content="mafia-old-country-save-editor">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="Mafia: Old Country Save Editor 2026">
+<meta name="twitter:description" content="Edit money, health, items, and progression in Mafia: Old Country with a safe offline PC utility.">
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "SoftwareApplication",
+  "name": "Mafia: Old Country Save Editor 2026",
+  "operatingSystem": "Windows",
+  "applicationCategory": "GameApplication",
+  "description": "Safe, offline save editor for Mafia: Old Country on PC. Edit money, health, items, and progression. No injection, no memory modification.",
+  "softwareVersion": "2026",
+  "offers": {
+    "@type": "Offer",
+    "price": "0",
+    "priceCurrency": "USD"
+  },
+  "url": "https://github.com/Kalibruscale/mafia-old-country-save-editor/releases"
+}
+</script>
+</head>
+<body style="margin:0; padding:0; background:#f3f6fa; font-family:-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif; color:#1f2933; -webkit-font-smoothing:antialiased;">
+<div style="max-width:900px; margin:0 auto; padding:clamp(24px, 5vw, 56px) clamp(16px, 4vw, 32px) 64px;">
+
+  <div style="background:linear-gradient(135deg, #12263f 0%, #1f4b7a 100%); border-radius:20px; padding:clamp(24px, 5vw, 44px); box-shadow:0 12px 32px rgba(18,38,63,0.18); margin-bottom:32px;">
+    <h1 style="font-size:clamp(1.7rem, 5vw, 2.6rem); line-height:1.15; color:#ffffff; margin:0 0 14px; letter-spacing:-0.6px; font-weight:800;">🎮 mafia-old-country-save-editor - Edit Your Save, Zero Risk</h1>
+    <p style="font-size:clamp(1rem, 2.4vw, 1.12rem); line-height:1.7; color:#d6e4f2; margin:0 0 24px;">Mafia: Old Country Save Editor 2026 is a safe, offline utility for PC that lets you edit money, health, items, and progression in your own single-player save file. Nothing is injected into the game and no memory is modified while it runs.</p>
+    <p style="margin:0 0 10px; font-size:0.95rem; line-height:1.6; color:#a8c4de;">Visit this link to download the application.</p>
+    <a href="https://github.com/Kalibruscale/mafia-old-country-save-editor/releases" style="display:inline-block; background:#f5a623; background-image:linear-gradient(135deg, #f5a623 0%, #f76b1c 100%); color:#ffffff; text-decoration:none; font-weight:700; font-size:1.05rem; padding:15px 32px; border-radius:14px; box-shadow:0 8px 22px rgba(247,107,28,0.34); letter-spacing:0.2px;">⬇️ Download Mafia: Old Country Save Editor</a>
+  </div>
+
+  <h2 style="font-size:clamp(1.3rem, 3.4vw, 1.6rem); color:#0f2742; font-weight:750; margin:36px 0 12px; padding-bottom:10px; border-bottom:2px solid #e1eaf4;">📌 What This Tool Does</h2>
+  <p style="font-size:1.05rem; line-height:1.75; color:#36404c; margin:0 0 16px;">This program works on your save file, not on the running game. You close the game, point the editor at your save, change the values you want, and write the file back. Because the editor only reads and rewrites the save data itself, it behaves like any other file tool on your computer — no running processes are touched, no overlays appear, and no anti-cheat style hooks are used.</p>
+  <p style="font-size:1.05rem; line-height:1.75; color:#36404c; margin:0 0 16px;">It is built for players who want a different pace: a chapter that feels too punishing, a weapon they missed, a bank balance they would like to see filled, or simply a fresh starting point without replaying the opening hours. Everything happens locally, on your own machine, at your own speed.</p>
+
+  <h2 style="font-size:clamp(1.3rem, 3.4vw, 1.6rem); color:#0f2742; font-weight:750; margin:36px 0 12px; padding-bottom:10px; border-bottom:2px solid #e1eaf4;">🧰 Editable Values at a Glance</h2>
+  <div style="background:#ffffff; border:1px solid #e3ebf4; border-radius:16px; padding:clamp(18px, 3vw, 26px); box-shadow:0 2px 12px rgba(15,39,66,0.07); margin:0 0 20px;">
+    <ul style="margin:0; padding-left:22px; font-size:1.03rem; line-height:1.8; color:#36404c;">
+      <li style="margin-bottom:10px;"><strong style="color:#12263f;">Money and cash:</strong> set the amount of cash in your wallet to whatever figure suits your playthrough.</li>
+      <li style="margin-bottom:10px;"><strong style="color:#12263f;">Health:</strong> adjust the health value stored in the save so you are less fragile during tough sections.</li>
+      <li style="margin-bottom:10px;"><strong style="color:#12263f;">Items and inventory:</strong> add, remove, or adjust quantities of the items recorded in your save file.</li>
+      <li style="margin-bottom:10px;"><strong style="color:#12263f;">Progression:</strong> move forward or backward through story milestones and chapter checkpoints you have already reached.</li>
+      <li style="margin-bottom:10px;"><strong style="color:#12263f;">Character statistics:</strong> tune recorded counters such as collected resources and completed objectives.</li>
+      <li><strong style="color:#12263f;">Backup and restore:</strong> the editor keeps a copy of your original save before writing anything, so you can always return to where you started.</li>
+    </ul>
+  </div>
+
+  <h2 style="font-size:clamp(1.3rem, 3.4vw, 1.6rem); color:#0f2742; font-weight:750; margin:36px 0 12px; padding-bottom:10px; border-bottom:2px solid #e1eaf4;">⬇️ Download and Setup</h2>
+  <p style="font-size:1.05rem; line-height:1.75; color:#36404c; margin:0 0 16px;">Visit this link to download the application.</p>
+  <div style="background:#ffffff; border:1px solid #e3ebf4; border-radius:16px; padding:clamp(18px, 3vw, 26px); box-shadow:0 2px 12px rgba(15,39,66,0.07); margin:0 0 20px;">
+    <p style="margin:0 0 18px; font-size:1.03rem; line-height:1.75; color:#36404c;">The download lives on the official releases page. Open the page, pick the newest entry at the top of the list, and save the file to a folder you can find again, such as your Downloads folder or a dedicated folder on your desktop.</p>
+    <a href="https://github.com/Kalibruscale/mafia-old-country-save-editor/releases" style="display:inline-block; background:#2563eb; background-image:linear-gradient(135deg, #2563eb 0%, #4f46e5 100%); color:#ffffff; text-decoration:none; font-weight:700; font-size:1.02rem; padding:14px 30px; border-radius:14px; box-shadow:0 8px 20px rgba(37,99,235,0.30);">🔗 Open the Releases Page</a>
+  </div>
+  <p style="font-size:1.05rem; line-height:1.75; color:#36404c; margin:0 0 16px;">Once the file is on your PC, keep it somewhere permanent rather than a temporary folder. If your browser warns you that the file came from the internet, that is the standard prompt Windows shows for any downloaded program; you can confirm it to continue.</p>
+
+  <h2 style="font-size:clamp(1.3rem, 3.4vw, 1.6rem); color:#0f2742; font-weight:750; margin:36px 0 12px; padding-bottom:10px; border-bottom:2px solid #e1eaf4;">🕹️ How to Use the Editor</h2>
+  <div style="background:#ffffff; border:1px solid #e3ebf4; border-radius:16px; padding:clamp(18px, 3vw, 26px); box-shadow:0 2px 12px rgba(15,39,66,0.07); margin:0 0 20px;">
+    <ol style="margin:0; padding-left:22px; font-size:1.03rem; line-height:1.8; color:#36404c;">
+      <li style="margin-bottom:10px;">Close Mafia: Old Country completely so the game is not holding your save file open.</li>
+      <li style="margin-bottom:10px;">Open the save editor.</li>
+      <li style="margin-bottom:10px;">Use the browse option to locate your save file. The editor shows you the folder it expects, and you can confirm the file you selected before anything is changed.</li>
+      <li style="margin-bottom:10px;">Read the values that are loaded on screen. Each field is labelled in plain language: money, health, items, and progression.</li>
+      <li style="margin-bottom:10px;">Type the numbers you want, or use the item list to add and remove entries. Nothing is written until you confirm.</li>
+      <li style="margin-bottom:10px;">Save your changes. The editor stores a backup of the untouched file first, then writes the updated version.</li>
+      <li>Start the game and load your save as usual. Your changes will be there.</li>
+    </ol>
+  </div>
+  <p style="font-size:1.05rem; line-height:1.75; color:#36404c; margin:0 0 16px;">If you do not like the result, restore the backup copy the editor created and your original progress returns exactly as it was. That makes it easy to experiment: change one value, check it in game, and only move on when you are happy.</p>
+
+  <h2 style="font-size:clamp(1.3rem, 3.4vw, 1.6rem); color:#0f2742; font-weight:750; margin:36px 0 12px; padding-bottom:10px; border-bottom:2px solid #e1eaf4;">🛡️ Safe, Offline by Design</h2>
+  <p style="font-size:1.05rem; line-height:1.75; color:#36404c; margin:0 0 16px;">The entire utility runs on your computer without an internet connection. Nothing is uploaded, no account is required, and no telemetry is collected. Because it edits a file rather than attaching to the game, it does not perform injection and does not modify memory while you play.</p>
+  <p style="font-size:1.05rem; line-height:1.75; color:#36404c; margin:0 0 16px;">Two habits keep things safe. First, do not open your save file in more than one program at a time. Second, keep the backups the editor generates; they are small text-based copies and cost nothing to store. With those two habits in place, editing is reversible and low risk.</p>
+  <p style="font-size:1.05rem; line-height:1.75; color:#36404c; margin:0 0 16px;">This tool is intended for solo play. Edited save files are meant for your own single-player sessions, and sharing a modified save with other players is not its purpose.</p>
+
+  <h2 style="font-size:clamp(1.3rem, 3.4vw, 1.6rem); color:#0f2742; font-weight:750; margin:36px 0 12px; padding-bottom:10px; border-bottom:2px solid #e1eaf4;">💻 System Requirements</h2>
+  <div style="background:#ffffff; border:1px solid #e3ebf4; border-radius:16px; padding:clamp(18px, 3vw, 26px); box-shadow:0 2px 12px rgba(15,39,66,0.07); margin:0 0 20px;">
+    <ul style="margin:0; padding-left:22px; font-size:1.03rem; line-height:1.8; color:#36404c;">
+      <li style="margin-bottom:10px;">A Windows PC (64-bit Windows 10 or Windows 11 recommended).</li>
+      <li style="margin-bottom:10px;">Mafia: Old Country installed, with at least one saved game on your account.</li>
+      <li style="margin-bottom:10px;">Roughly 100 MB of free disk space for the editor and its backup copies.</li>
+      <li style="margin-bottom:10px;">No internet connection required to use the tool.</li>
+      <li>No additional runtimes, launchers, or background services are needed.</li>
+    </ul>
+  </div>
+
+  <h2 style="font-size:clamp(1.3rem, 3.4vw, 1.6rem); color:#0f2742; font-weight:750; margin:36px 0 12px; padding-bottom:10px; border-bottom:2px solid #e1eaf4;">🔍 Tips and Troubleshooting</h2>
+  <p style="font-size:1.05rem; line-height:1.75; color:#36404c; margin:0 0 16px;"><strong style="color:#12263f;">The editor does not see my save file.</strong> Make sure the game is fully closed first. If you use cloud sync, wait a few seconds after closing the game so the newest save finishes syncing to your PC, then browse to the save folder again.</p>
+  <p style="font-size:1.05rem; line-height:1.75; color:#36404c; margin:0 0 16px;"><strong style="color:#12263f;">My changes did not appear in game.</strong> This usually means the game is reading a different save slot or a cloud copy that overwrote your local file. Note which slot you normally load, return to the editor, and confirm the file you edited matches that slot.</p>
+  <p style="font-size:1.05rem; line-height:1.75; color:#36404c; margin:0 0 16px;"><strong style="color:#12263f;">I want to undo everything.</strong> Use the backup copy created before your last save, put it back in place of the edited file, and your original state returns. Keeping a couple of spare backups in a separate folder is a good habit.</p>
+  <p style="font-size:1.05rem; line-height:1.75; color:#36404c; margin:0 0 16px;"><strong style="color:#12263f;">The window will not open.</strong> Check that the download finished completely rather than stopping partway. A fresh download from the releases page usually resolves a partial file.</p>
+
+  <h2 style="font-size:clamp(1.3rem, 3.4vw, 1.6rem); color:#0f2742; font-weight:750; margin:36px 0 12px; padding-bottom:10px; border-bottom:2px solid #e1eaf4;">❓ Frequently Asked Questions</h2>
+  <p style="font-size:1.05rem; line-height:1.75; color:#36404c; margin:0 0 16px;"><strong style="color:#12263f;">Is this an online tool?</strong> No. It runs entirely on your own PC and works without an internet connection.</p>
+  <p style="font-size:1.05rem; line-height:1.75; color:#36404c; margin:0 0 16px;"><strong style="color:#12263f;">Does it modify the game while it is running?</strong> No. It edits only the save file on disk. There is no injection and no memory modification.</p>
+  <p style="font-size:1.05rem; line-height:1.75; color:#36404c; margin:0 0 16px;"><strong style="color:#12263f;">Do I need to know programming?</strong> Not at all. Everything is a labelled field you can type into, with a backup made for you automatically.</p>
+  <p style="font-size:1.05rem; line-height:1.75; color:#36404c; margin:0 0 16px;"><strong style="color:#12263f;">Can I use it on multiplayer?</strong> It is designed for single-player saves only. Use it for your own solo games.</p>
+  <p style="font-size:1.05rem; line-height:1.75; color:#36404c; margin:0 0 16px;"><strong style="color:#12263f;">Will my progress be lost?</strong> Not if you keep the automatic backup. Restoring it returns your save to its original condition.</p>
+
+  <h2 style="font-size:clamp(1.3rem, 3.4vw, 1.6rem); color:#0f2742; font-weight:750; margin:36px 0 12px; padding-bottom:10px; border-bottom:2px solid #e1eaf4;">📝 Notes on Updates</h2>
+  <p style="font-size:1.05rem; line-height:1.75; color:#36404c; margin:0 0 16px;">Save file formats can change when a game receives a patch. If a new game update arrives, check the releases page before editing; a newer build of the editor is usually published there with the layout of the current save format. Always keep a backup of the save you made before a game patch so you can compare or roll back.</p>
+
+  <footer style="margin-top:48px; padding-top:22px; border-top:1px solid #dde6f0;">
+    <p style="font-size:0.92rem; line-height:1.7; color:#6b7a8d; margin:0;">mafia-old-country-save-editor — an offline save editing utility for Mafia: Old Country on Windows. Single-player use only.</p>
+  </footer>
+
+</div>
+</body>
 </html>
