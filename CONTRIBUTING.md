@@ -20,8 +20,8 @@ The exception is fictional too. Every PR needs an authorship disclosure. The poe
 
 Run `python3 -m http.server 8000` from this directory and open http://localhost:8000. No build or API key is needed.
 
-- For By the Numbers, edit `scripts/chapters.py` and `by-the-numbers/lab.js`, then run `python3 scripts/build_series.py`. Update the dated revision notes, [changelog](CHANGELOG.md) and numerical checks in `scripts/check_series.py`. Keep previous revisions available. Cite the original researchers, state assumptions and say what was tested.
+- For By the Numbers, edit `scripts/guides/*.py` and `by-the-numbers/lab.js`, then run `python3 scripts/build_series.py`. Update the dated revision notes, [changelog](CHANGELOG.md) and numerical checks in `scripts/check_series.py`. Keep previous revisions available. Cite the original researchers, state assumptions and say what was tested.
 - For quick guides and calculators, edit `content.js`. Include a primary source, an identifiable section or table, clear units, a worked example, and the limits of each approximation. Check a normal case and a boundary case.
 - For presentation changes, include desktop and mobile screenshots. Test keyboard navigation, the paper dialog, search, filters, downloads and deep links.
 - For data updates, clone the approved research repository as `../open-pretrain` and run `python3 scripts/sync.py`. Include the source commit in the PR. Confirm that both exports match the upstream files. Never hand-edit the generated files.
-- Run `node --check app.js`, `node --check content.js`, `node --check terrain.js`, and `git diff --check`.
+- Run `node --check app.js`, `node --check content.js`, `node --check terrain.js`, `node --check by-the-numbers/lab.js`, and `git diff --check`.

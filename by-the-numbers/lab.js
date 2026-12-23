@@ -365,7 +365,7 @@
         sft: { nm: "Full SFT", polB: 4, extraB: 0, optB: 12, usdPerK8b: 3.5, desc: "Policy weights + gradients + AdamW state; single forward/backward pass per trace." },
         dpo: { nm: "DPO / KTO", polB: 4, extraB: 2, optB: 12, usdPerK8b: 6.0, desc: "Policy + frozen BF16 reference model; no reward model or rollouts." },
         grpo: { nm: "GRPO / DAPO", polB: 4, extraB: 2, optB: 12, usdPerK8b: 140.0, desc: "Deletes Value Critic; heavy rollout generation (G=8–16 traces/prompt)." },
-        ppo: { nm: "Classic PPO", polB: 4, extraB: 18, optB: 12, usdPerK8b: 190.0, desc: "Four models in memory: Policy + Reference + Reward + trainable Value Critic." },
+        ppo: { nm: "Classic PPO", polB: 4, extraB: 20, optB: 12, usdPerK8b: 190.0, desc: "Four models in memory: Policy + Reference + Reward + trainable Value Critic." },
         qlora: { nm: "QLoRA Personal", polB: 0.55, extraB: 0, optB: 0.08, usdPerK8b: 0.85, desc: "4-bit frozen NF4 base (0.5 B/p) + rank-16 trainable adapters (<1% weights)." },
       };
       const st = STAGES[state.stage], N = Number(state.scale), kEx = state.slider;
@@ -630,7 +630,7 @@
 
       const repShare = Math.max(0, (1 - uniqueB / totalB) * 100);
       return {
-        readout: `${fmt(passes, 2)} passes`, value: passes,
+        readout: `${fmt(passes, 2)} ${passes === 1 ? "pass" : "passes"}`, value: passes,
         tag: passes <= 4 ? "inside ~4-epoch near-lossless zone" : "past 4-epoch diminishing-returns knee",
         tagCls: passes <= 4 ? "ok" : "warn",
         insight: `${fmt(repShare, 1)}% of processed tokens are repeats. Under Muennighoff decay (R_D*=15), ${fmt(totalB, 0)}B processed tokens yield ~${fmt(dEff15, 1)}B effective tokens.`,
@@ -688,7 +688,6 @@
       const dOverN = (dT * 1000) / nB;
       const highRisk = pBits <= 6 && dOverN > 300;
 
-      const c = chart(svg, { x0: 4, x1: 16, y0: 0, y1: Math.max(40, nEff * 1.4, nB * (pBits / 4) * 1.05), xt: [4, 6, 8, 12, 16], xl: (v) => v + "-bit", yt: [0, 10, 20, 30, 40], yl: (v) => v + "B", ml: 44, mr: 16, mt: 20, mb: 28 });
       const yMax = Math.max(40, nEff * 1.4, nB * (pBits / 4) * 1.05);
       const c2 = chart(svg, { x0: 4, x1: 16, y0: 0, y1: yMax, xt: [4, 6, 8, 12, 16], xl: (v) => v + "-bit", yt: [0, Math.round(yMax * 0.25), Math.round(yMax * 0.5), Math.round(yMax * 0.75), Math.round(yMax)], yl: (v) => v + "B", ml: 44, mr: 16, mt: 20, mb: 28 });
       let s = c2.s;
@@ -898,7 +897,7 @@
       svg.innerHTML = s;
 
       return {
-        readout: `${len} pieces`, value: len,
+        readout: `${len} ${len === 1 ? "piece" : "pieces"}`, value: len,
         tag: `${fmt(attnPct, 0)}% of character-level attention work`, tagCls: len <= 3 ? "ok" : "warn",
         insight: `Still 10 letters of text, now packed into ${len} integer IDs (${2 * len} bytes in uint16). Cutting sequence length from 10 to ${len} shrinks quadratic pairs by ${fmt(100 - attnPct, 0)}%.`,
         kv: [["Emitted pieces", String(len)], ["Bytes / token", `${fmtFix(10 / len, 2)} B`], ["16-bit ID bytes", `${2 * len} B`], ["L² attention ratio", `${fmt(attnPct, 0)}%`]],
@@ -981,7 +980,7 @@
       svg.innerHTML = s;
 
       return {
-        readout: `${patchCount} patches`, value: patchCount,
+        readout: `${patchCount} ${patchCount === 1 ? "patch" : "patches"}`, value: patchCount,
         tag: `${fmtFix(avgBytes, 2)} bytes/patch across 32 bytes`, tagCls: avgBytes >= 4 ? "ok" : "warn",
         insight: `At threshold θ = ${fmtFix(theta, 1)} bits, BLT allocates tight patches to high-entropy digits ("65536") while merging predictable keywords ("range", "train").`,
         kv: [["Dynamic patches", String(patchCount)], ["Mean patch size", `${fmtFix(avgBytes, 2)} B`], ["Relative L² vs bytes", `${fmtFix(Math.pow(patchCount / 32, 2) * 100, 1)}%`], ["Threshold θ", `${fmtFix(theta, 1)} bits`]],
@@ -1089,7 +1088,7 @@
 
       return {
         readout: `${fmt(gib, 2)} GiB`, value: gib,
-        tag: `${fmt((heads / 32) * 100, 1)}% of MHA cache (${32 / heads} query heads / KV head)`, tagCls: heads <= 8 ? "ok" : "warn",
+        tag: `${fmt((heads / 32) * 100, 1)}% of MHA cache (${32 / heads} query ${32 / heads === 1 ? "head" : "heads"} / KV head)`, tagCls: heads <= 8 ? "ok" : "warn",
         insight: `At ${fmt(pos, 0)} tokens, ${heads} KV heads store ${fmtFix(gib, 2)} GiB vs. ${fmtFix(mhaGib, 2)} GiB for MHA—while DeepSeek MLA's 576-dim latent needs only ${fmtFix(mlaGib, 2)} GiB.`,
         kv: [["Active GQA cache", `${fmtFix(gib, 2)} GiB`], ["MHA (32 KV) cache", `${fmtFix(mhaGib, 2)} GiB`], ["MLA latent equiv.", `${fmtFix(mlaGib, 2)} GiB`], ["Max users in 40 GiB", fmt(Math.floor(40 / gib), 0)]],
       };

@@ -69,7 +69,7 @@ expected = {
     "personal": (None, None),  # checked for monotonicity & non-NaN below
     "testtime": (_testtime_cents(1800, 1), _testtime_cents(15800, 1)),
     # How to Pretrain Your Dragon
-    "dragon_corpus": ((20 * 85.0) / (4.26 + 1500.0), (20 * 45.0) / 0.06),
+    "dragon_corpus": ((20 * 85.0) / (5.73 + 1500.0), (20 * 45.0) / 0.09),
     "dragon_vocab": (_dragon_vocab_emb_share(16384, 768), _dragon_vocab_emb_share(128000, 768)),
     "dragon_vram": (_dragon_vram_peak(4, 1024, 16), _dragon_vram_peak(16, 2048, 56)),
     "dragon_loop": (float(4 * 16 * 1024), float(2 * 64 * 1024)),

@@ -1989,12 +1989,26 @@ aside.sidebar dd b {
   color: var(--prose);
 }
 
-/* Open questions grid */
+/* Open questions & debates grids */
 .open-grid {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(min(100%, 280px), 1fr));
   gap: 16px;
   margin-top: 16px;
+}
+
+#debates .open-grid {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+@media (max-width: 760px) {
+  #debates .open-grid {
+    grid-template-columns: 1fr;
+  }
+}
+
+.band[id] {
+  scroll-margin-top: 64px;
 }
 
 .open-card {
