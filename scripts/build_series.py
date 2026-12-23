@@ -18,6 +18,7 @@ commons_note = (
     "belongs to the original authors linked below."
 )
 disclosure = (
+    'Maintained by <a href="https://tryardent.com">Ardent</a>. '
     "We used Antigravity, Codex, and Kimi with OpenCode to help build and verify "
     "these guides. AI-assisted checks can miss errors."
 )
@@ -115,7 +116,7 @@ def shell(title, desc, body, slug=""):
 <div class="trail"><a href="{relative}">By the Numbers</a><a href="{prefix}#guides">Guides</a><a href="{prefix}#calculators">Calculators</a><a href="{prefix}#papers">Papers</a><a href="{prefix}manifesto/#debate">Debate</a><a href="{relative}#verification">Methods</a></div></div></header>
 <main id="main">{body}</main>
 <footer><div class="wrap bottom"><a href="{prefix}" class="brand"><img src="{prefix}assets/mark.svg" alt="" width="30" height="30">Open Pretraining</a>
-<a href="{prefix}#papers">Papers ({len(papers)})</a><a href="{prefix}#guides">Guides</a><a href="{prefix}#about">About</a><a href="{prefix}manifesto/">Manifesto</a><a href="{relative}#corrections">Revisions</a><a href="{prefix}#contribute">Contribute</a><a href="{repo}/issues/new">Report a correction ↗</a></div></footer>
+<a href="{prefix}#papers">Papers ({len(papers)})</a><a href="{prefix}#guides">Guides</a><a href="{prefix}#about">About</a><a href="{prefix}manifesto/">Manifesto</a><a href="{relative}#corrections">Revisions</a><a href="{prefix}#contribute">Contribute</a><a href="{repo}/issues/new">Report a correction ↗</a><a href="https://tryardent.com">By Ardent ↗</a></div></footer>
 </body></html>
 '''
 

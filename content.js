@@ -4,7 +4,7 @@ const terms = "https://info.arxiv.org/help/api/tou.html";
 const story =
   "https://www.nytimes.com/2026/12/21/business/openai-agents-experiment-model-wedding-daughter.html";
 const credit =
-  '<p class="credit">Research credit belongs to the original authors linked above. We used Antigravity, Codex, and Kimi with OpenCode to help build and verify these guides. <a href="by-the-numbers/#verification">Methods and checks</a> · <a href="by-the-numbers/#corrections">Public revisions</a> · <a href="#contribute">Suggest a correction →</a></p>';
+  '<p class="credit">Maintained by <a href="https://tryardent.com">Ardent</a>. Research credit belongs to the original authors linked above. We used Antigravity, Codex, and Kimi with OpenCode to help build and verify these guides. <a href="by-the-numbers/#verification">Methods and checks</a> · <a href="by-the-numbers/#corrections">Public revisions</a> · <a href="#contribute">Suggest a correction →</a></p>';
 const guides = [
   {
     id: "compute",

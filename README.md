@@ -16,7 +16,7 @@ Open http://localhost:8000. The library loads its index from `papers.json`. No e
 
 ## Research sources and credits
 
-Every formula, benchmark, and paper in this library traces back to researchers who published their methods, code, weights, and ablations in public. Research credit belongs to the original authors. We used Antigravity, Codex, and Kimi with OpenCode to help build and verify these guides.
+Every formula, benchmark, and paper in this library traces back to researchers who published their methods, code, weights, and ablations in public. Research credit belongs to the original authors. Maintained by [Ardent](https://tryardent.com). We used Antigravity, Codex, and Kimi with OpenCode to help build and verify these guides.
 
 [arXiv descriptive metadata](https://info.arxiv.org/help/api/tou.html), including abstracts, is available under CC0. The [plain text](abstracts.txt) and [JSON Lines](abstracts.jsonl) downloads contain bibliographic information and abstracts. We link to the original papers on arXiv. Each paper retains its own license.
 
