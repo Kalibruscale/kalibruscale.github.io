@@ -1,4 +1,5 @@
 """Smoke-test a preview or deployment with Playwright and local Chrome."""
+
 import json
 import sys
 from pathlib import Path
@@ -8,7 +9,9 @@ from playwright.sync_api import sync_playwright
 url = sys.argv[1] if len(sys.argv) > 1 else "http://localhost:8000/"
 root = Path(__file__).resolve().parents[1]
 records = json.loads((root / "papers.json").read_text())
-corpus = [json.loads(line) for line in (root / "abstracts.jsonl").read_text().splitlines()]
+corpus = [
+    json.loads(line) for line in (root / "abstracts.jsonl").read_text().splitlines()
+]
 assert len(records) == len(corpus) > 0
 ids = {row["arxiv_id"] for row in records}
 assert len(ids) == len(records)
@@ -23,7 +26,12 @@ with sync_playwright() as pw:
     page = browser.new_page(permissions=["clipboard-read", "clipboard-write"])
     errors = []
     page.on("pageerror", lambda error: errors.append(str(error)))
-    page.on("response", lambda response: errors.append(response.url) if response.status >= 400 else None)
+    page.on(
+        "response",
+        lambda response: (
+            errors.append(response.url) if response.status >= 400 else None
+        ),
+    )
     page.goto(url, wait_until="networkidle")
     page.wait_for_selector(".paper-row")
     assert int(page.inner_text("#count")) == len(records)
@@ -48,18 +56,31 @@ with sync_playwright() as pw:
     for ext in ("txt", "jsonl"):
         with page.expect_download() as result:
             page.click(f'a[download][href="abstracts.{ext}"]')
-        assert result.value.path().read_bytes() == (root / ("abstracts." + ext)).read_bytes()
+        assert (
+            result.value.path().read_bytes()
+            == (root / ("abstracts." + ext)).read_bytes()
+        )
     routes = ["compute", "optimizer", "tokenizer", "attention", "rollouts"]
     for width in (1440, 820, 390, 320):
-        page.set_viewport_size({"width":width, "height":850})
-        for route in ["", "about", "contribute", "guides", *["guides/"+slug for slug in routes],
-                      *["calculators/"+slug for slug in routes]]:
-            page.goto(url+"#"+route)
+        page.set_viewport_size({"width": width, "height": 850})
+        for route in [
+            "",
+            "about",
+            "contribute",
+            "guides",
+            *["guides/" + slug for slug in routes],
+            *["calculators/" + slug for slug in routes],
+        ]:
+            page.goto(url + "#" + route)
             page.wait_for_timeout(110)
-            assert page.evaluate("document.documentElement.scrollWidth <= innerWidth"), (width, route)
+            assert page.evaluate(
+                "document.documentElement.scrollWidth <= innerWidth"
+            ), (width, route)
             if route.startswith(("guides/", "calculators/")):
-                links = page.locator('#page a[href^="https://arxiv.org/abs/"]').evaluate_all("els=>els.map(a=>a.href)")
-                assert links and all(link.rsplit("/",1)[1] in ids for link in links)
+                links = page.locator(
+                    '#page a[href^="https://arxiv.org/abs/"]'
+                ).evaluate_all("els=>els.map(a=>a.href)")
+                assert links and all(link.rsplit("/", 1)[1] in ids for link in links)
             if route.startswith("calculators/"):
                 before = page.inner_text(".stats")
                 assert "NaN" not in before and "Infinity" not in before
@@ -68,7 +89,7 @@ with sync_playwright() as pw:
                 page.click("#defaults")
                 assert before == page.inner_text(".stats")
         print("Layout and calculator checks passed", width)
-    page.goto(url+"#calculators/tokenizer")
+    page.goto(url + "#calculators/tokenizer")
     page.locator(".inputs input").first.fill("65536")
     assert "uint16" in page.inner_text(".stats")
     page.locator(".inputs input").first.fill("65537")
